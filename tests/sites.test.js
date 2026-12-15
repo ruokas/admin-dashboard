@@ -42,6 +42,16 @@ test('Sites D1 – paskyrų izoliacija, pervadinimas, versijos ir pakartotinis a
   const save = () => call('a', path, 'PUT', { raw, revision: 0 });
   assert.equal((await save()).status, 200);
   assert.equal((await save()).status, 409);
+  assert.deepEqual(await (await call('a', path + '/revision')).json(), {
+    revision: 1,
+  });
+  assert.equal(
+    (await call('b', path + '/revision', 'GET', undefined, 'a')).status,
+    401,
+  );
+  assert.deepEqual(await (await call('b', path + '/revision')).json(), {
+    revision: 0,
+  });
   assert.equal(
     (await call('b', path, 'PUT', { raw, revision: 0 }, 'a')).status,
     401,

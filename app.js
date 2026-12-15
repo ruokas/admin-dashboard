@@ -1855,7 +1855,7 @@ window.addEventListener('error', (e) => {
   console.error('Klaida:', e.message);
 });
 
-startHub({
+const refreshHub = startHub({
   space,
   read: () => state,
   commit: () => {
@@ -1869,3 +1869,22 @@ startHub({
   toggleTheme,
   uid,
 });
+
+workspace.watch?.(
+  () => !editing &&
+    !document.querySelector('dialog[open], [draggable=true]:active') &&
+    !document.querySelector('#newTask input')?.value &&
+    !document.activeElement?.matches('textarea, [contenteditable=true], input:not([type=search]):not([type=checkbox])'),
+  (next) => {
+    state = next;
+    normaliseReminderState();
+    state.title ||= DEFAULT_TITLE;
+    state.iconImage = sanitizeIconImage(state.iconImage || '');
+    if (state.iconImage || typeof state.icon !== 'string') state.icon = '';
+    pageTitleEl.textContent = document.title = state.title;
+    updatePageIconPresentation();
+    syncReminders();
+    renderAll();
+    refreshHub();
+  },
+);

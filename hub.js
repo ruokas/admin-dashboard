@@ -768,4 +768,11 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
     }
   });
   route();
+  return () => {
+    if (selectedItem?.id)
+      selectedItem = catalog(read().groups).find(
+        (link) => link.item.id === selectedItem.id,
+      )?.item;
+    if (view !== 'board') draw();
+  };
 }

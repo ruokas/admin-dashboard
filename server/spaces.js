@@ -3,12 +3,16 @@ const fail = (status) => {
 };
 
 export async function spaces(db, owner, path, method, parse) {
+  const versionOnly = method === 'GET' && path.endsWith('/revision');
+  if (versionOnly) path = path.slice(0, -'/revision'.length);
   const match = path.match(/^\/api\/spaces\/(main|[a-f0-9-]{36})$/);
   if (!match) fail(404);
   const id = match[1];
   if (method === 'GET') {
     const record = await db.first(
-      'SELECT raw, revision FROM spaces WHERE owner=? AND id=?',
+      versionOnly
+        ? 'SELECT revision FROM spaces WHERE owner=? AND id=?'
+        : 'SELECT raw, revision FROM spaces WHERE owner=? AND id=?',
       owner,
       id,
     );

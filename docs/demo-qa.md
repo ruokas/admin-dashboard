@@ -13,3 +13,11 @@ Naudokite tik izoliuotą DEMO erdvę ir unikaliai pažymėtus sintetinius įraš
 ## Atskiroje vietinėje bazėje
 
 Patikrinkite importą su pasikartojančiu ir netinkamu adresais, savaitinio darbo kitą terminą ir nuorodą, ICS bei JSON turinį ir pastabos išlikimą. Imituokite nepavykusį įrašymą ir pakartokite jį. Turi likti vienas įrašas. Pabandžius įrašyti pasenusią kopiją, naujesni duomenys turi likti nepakeisti.
+
+## Sinchronizavimas dviejuose languose
+
+1. Atverkite tą pačią DEMO erdvę kompiuterio ir telefono languose. Pridėkite laikiną darbą. Kitame lange sulaukite jo neperkraudami puslapio.
+2. Abiejuose languose atverkite tą patį darbą. Įrašykite skirtingus pavadinimus. Pirmame lange išsaugokite, antrame palikite formą atvertą per vieną atnaujinimo ciklą ir įsitikinkite, kad tekstas išliko.
+3. Išsaugokite antrame lange. Palyginkite abu pavadinimus. Patvirtinkite norimą pasirinkimą. Patikrinkite abu langus, tada perkraukite ir patikrinkite dar kartą.
+4. Tik telefono lange blokuokite erdvės API užklausas. Pakeiskite bandomojo darbo pavadinimą, išsaugokite ir patikrinkite įspėjimą. Atkurkite prieigą. Neliesdami kartojimo mygtuko patikrinkite, ar abu langai rodo vieną pakeistą darbą.
+5. Pakartokite sutrikimą, šįkart kompiuteryje tuo metu pakeiskite tą patį darbą. Atkūrus ryšį turi būti pasiūlyta spręsti konfliktą. Atverkite serverio kopiją ir pašalinkite tik laikiną darbą. Patikrinkite, ar abiejuose languose grįžo pradinis skaičius.

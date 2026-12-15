@@ -35,6 +35,8 @@ Sistemų sąraše paspaudę pavadinimą matysite susijusius darbus ir žinių ba
 
 - **Apžvalga → Pritaikyti** leidžia paslėpti rodiklius, pasirinkti dienos darbus, sistemas ar žinių bazę ir pakeisti skilčių eilę. Nustatymai išlieka konkrečioje darbo erdvėje. Norėdami grąžinti pradinį vaizdą spauskite **Atkurti → Išsaugoti**.
 - Varpelio meniu rodo neatliktus darbus, kurių terminai jau praėjo, yra šiandien arba rytoj. Paspaudus pranešimą atsiveria atitinkama kalendoriaus diena. Pasikeitus terminui ar jo būsenai pranešimas vėl rodomas kaip neskaitytas. Tai programos vidiniai pranešimai.
+- „Sites“ ir vietinio serverio režimais atvertas langas kas 10 sekundžių ir grįžus į jį tikrina erdvės versiją. Kol atverta redagavimo forma, atnaujinimas palauks. Nutrūkus ryšiui neuždarykite lango. Programa laiko neišsaugotus pakeitimus atmintyje ir automatiškai kartoja įrašymą atkūrus ryšį.
+- Jei kitur jau įrašyta naujesnė versija, jos automatiškai neperrašome. Kai šiame lange pakeistas tik vieno darbo pavadinimas, galima palyginti abu pavadinimus ir pritaikyti savąjį naujesnei kopijai. „Atverti serverio kopiją“ po patvirtinimo atmeta visus šiame lange neišsaugotus pakeitimus. Prieš tai galite atsisiųsti JSON kopiją.
 - Jei kitame skirtuke pakeista ta pati erdvė, prieš perkraudami atsisiųskite neišsaugotų pakeitimų kopiją. Jai peržiūrėti naudokite atskirą tuščią erdvę. Jei nepavyksta perskaityti pradinio JSON, išsaugokite pasiūlytą originalo kopiją.
 
 ## Duomenų saugyklos sąsaja

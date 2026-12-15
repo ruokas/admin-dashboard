@@ -7,6 +7,7 @@ async function request(path, method = 'GET', body, user) {
     method,
     headers,
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(20000),
   });
   if (!response.ok)
     throw Object.assign(new Error('request'), { status: response.status });
@@ -122,6 +123,7 @@ async function start() {
       }
     },
     read: (id) => call('spaces/' + id),
+    version: async (id) => (await call('spaces/' + id + '/revision')).revision,
     async write(id, raw, revision) {
       try {
         return (await call('spaces/' + id, 'PUT', { raw, revision })).revision;

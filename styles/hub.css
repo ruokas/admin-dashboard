@@ -1026,6 +1026,9 @@ body.hub-active {
   }
 }
 #storageWarning:not([hidden]) {
+  overflow-wrap: anywhere;
+  max-height: 55dvh;
+  overflow-y: auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1036,7 +1039,7 @@ body.hub-active {
   color: #783609;
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: 1100;
 }
 #storageWarning button {
   background: #783609;
