@@ -1153,3 +1153,25 @@ body.is-editing #boardSummary {
   background: var(--ink-paper);
   color: var(--ink-text);
 }
+
+@media (min-width: 930px) {
+  #hub[data-section='overview'] #contentPanels {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  }
+  #hub[data-section='overview'] #contentPanels:has(#day[hidden], #directory[hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+#hub[data-section='overview'] .stats > div {
+  padding: 14px 0;
+  background: none;
+  border-block: 1px solid var(--ink-rule);
+  border-radius: 0;
+}
+#hub[data-section='overview'] .stats > div i {
+  display: none;
+}
+#hub[data-section='overview'] .stats strong {
+  font-size: 36px;
+  font-weight: 500;
+}
