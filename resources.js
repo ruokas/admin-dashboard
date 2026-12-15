@@ -337,9 +337,11 @@ export function setupDirectory(root) {
     ctx.strokeStyle = getComputedStyle(root).getPropertyValue('--teal').trim();
     ctx.lineWidth = 5;
     const branches = panel.querySelectorAll('section');
-    const fork = (midpoint(branches[0]) + midpoint(branches[1])) / 2;
+    const target = (section) =>
+      midpoint(section.querySelector('button,p') || section);
+    const fork = (target(branches[0]) + target(branches[1])) / 2;
     for (const branch of branches) {
-      const end = midpoint(branch);
+      const end = target(branch);
       ctx.beginPath();
       ctx.moveTo(0, start);
 
@@ -383,8 +385,20 @@ export function setupDirectory(root) {
       const section = node(panel, 'section');
       node(section, 'small', name);
       if (!entries.length) node(section, 'p', 'Susietų įrašų nėra');
-      for (const entry of entries) {
-        const button = node(section, 'button', entry.title);
+      const more =
+        entries.length > 1 ? document.createElement('details') : null;
+      if (more) {
+        const summary = node(more, 'summary');
+        const update = () => {
+          summary.textContent = more.open
+            ? 'Rodyti mažiau'
+            : 'Rodyti daugiau · ' + (entries.length - 1);
+        };
+        more.ontoggle = update;
+        update();
+      }
+      for (const [i, entry] of entries.entries()) {
+        const button = node(i ? more : section, 'button', entry.title);
         button.onclick = () => onClick(entry);
         if (entry.due) {
           const late = !entry.done && entry.due < today;
@@ -396,6 +410,7 @@ export function setupDirectory(root) {
           if (late) status.className = 'late';
         }
       }
+      if (more) section.append(more);
     }
     branch('Susieti darbai', jobs, edit);
     branch('Žinių bazė', notes, (entry) => open(id, entry));

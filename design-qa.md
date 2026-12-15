@@ -24,4 +24,10 @@ Privačios 3 versijos tušti rodiniai tikrinti 1440 × 900 ir 390 × 844 naršyk
 
 Keičiant plotį nuo 1440 iki 390 ir atgal per 800 bei 1024 px, sistemų jungčių drobės aukštis grįžta į 365 px. 800 px lange patikrintas išskleistas skydelio pridėjimo meniu. Surinktame vietiniame „Sites“ variante patikrinti visi septyni rodiniai abiem temomis 320, 390, 800, 1024 ir 1440 px pločiais. Papildomai patikrintas greitas įvedimas sąraše ir kalendoriuje.
 
+## Užpildyta DEMO erdvė
+
+Palyginti septyni 4 versijos rodiniai 1440 × 900 ir 390 × 844 naršyklės languose. Rinkinyje yra 12 darbų, 5 instrukcijos, 3 sistemos ir 3 kortelės. Prieš pataisas ilgos pastabos minimalus plotis siekė 949 px vietoje nustatytų 376 px. Telefone meniu persikeldavo į atskirą eilutę. Kalendoriuje papildoma darbo būsena nutraukdavo jungtį.
+
+Vietinė patikra su tos pačios rinkmenos kopija ir izoliuota duomenų baze apėmė abi temas, 320, 375, 390, 768, 800, 1024 ir 1440 px pločius, susietų įrašų išskleidimą, kalendorių, būsenos išsaugojimą ir redagavimo meniu. Skydelio kortelės 1440 px lange telpa vienoje eilėje, visų trijų pločiai atitinka nustatytas reikšmes. Darbų sąraše pirmiausia matomi nebaigti darbai. Susietų įrašų sąrašas išskleidžiamas pasirinkus „Rodyti daugiau“.
+
 final result: passed

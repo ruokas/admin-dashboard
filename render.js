@@ -189,7 +189,9 @@ function measureIntrinsicContentSize(cardEl, innerEl = findCardInnerElement(card
     clone.style.position = 'relative';
     clone.style.visibility = 'visible';
     clone.style.pointerEvents = 'none';
-    clone.style.width = 'auto';
+    // Notes wrap at their saved width. A long line must not set the board's minimum width.
+    const note = cardEl.classList.contains('group--note');
+    clone.style.width = note ? cardEl.style.width || 'auto' : 'auto';
     clone.style.minWidth = '0';
     clone.style.maxWidth = 'none';
     clone.style.height = 'auto';
@@ -214,6 +216,7 @@ function measureIntrinsicContentSize(cardEl, innerEl = findCardInnerElement(card
     const rect = clone.getBoundingClientRect();
     const innerRect = cloneInner ? cloneInner.getBoundingClientRect() : null;
     let width = Number.isFinite(rect.width) ? Math.ceil(rect.width) : 0;
+    if (note) width = Math.min(width, SIZE_MAP.sm.width);
     let height = Number.isFinite(rect.height) ? Math.ceil(rect.height) : 0;
     const widthExtra = innerRect
       ? Math.max(0, Math.ceil(rect.width - innerRect.width))

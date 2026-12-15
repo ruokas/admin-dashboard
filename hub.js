@@ -82,7 +82,7 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
           <h2>${I.clipboard}<span>Dienos darbai</span><a href="#tasks">Visi darbai →</a></h2>
           <div id="plannerTools">
             <div><a href="#tasks">Sąrašas</a><a href="#kanban">Lenta</a><a href="#calendar">Kalendorius</a></div>
-            <div><button id="quick" aria-expanded="false" aria-controls="newTask">${I.plus} Greitas įvedimas</button><button id="ics" title="Eksportuoti visus aktyvius darbus kaip visos dienos įvykius">${I.calendar} Eksportuoti .ics</button></div>
+            <div><button id="quick" aria-expanded="false" aria-controls="newTask" aria-label="Greitas įvedimas" title="Greitas įvedimas">${I.plus}<span>Greitas įvedimas</span></button><button id="ics" aria-label="Eksportuoti .ics" title="Eksportuoti visus aktyvius darbus kaip visos dienos įvykius">${I.calendar}<span>Eksportuoti </span>.ics</button></div>
           </div>
           <div id="planner"></div>
           <div id="agenda"><h3 hidden></h3><div id="tasksList"></div></div>
@@ -300,20 +300,25 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
       routes.update(all, catalog(read().groups), target?.due ? target : null);
       return;
     }
+    const section = query ? 'search' : view === 'tasks' ? layout : view;
+    const prioritizeOpen = section === 'tasks';
     const tasks = all
       .filter((t) =>
         query
           ? matches(t.title)
           : view === 'tasks' || t.due === today || (!t.done && t.due < today),
       )
-      .sort((a, b) => a.due.localeCompare(b.due));
+      .sort(
+        (a, b) =>
+          (prioritizeOpen ? Number(!!a.done) - Number(!!b.done) : 0) ||
+          a.due.localeCompare(b.due),
+      );
     const allLinks = catalog(read().groups);
     const systemById = new Map(
       allLinks
         .filter((link) => link.item.id)
         .map((link) => [link.item.id, link]),
     );
-    const section = query ? 'search' : view === 'tasks' ? layout : view;
     root.dataset.section = section;
     $('#planTask').hidden = !!query || view !== 'tasks';
     $('#openLanes').hidden = section !== 'analytics';
@@ -440,7 +445,7 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
       box.onchange = () => {
         move(task, box.checked ? 'done' : 'todo');
       };
-      element(task.done ? 's' : 'span', label, task.title);
+      const title = element(task.done ? 's' : 'span', label, task.title);
       const overdue = !task.done && task.due < today;
       const due = element(
         'small',
@@ -473,6 +478,7 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
         due.append((due.textContent ? ' · ' : '') + periods[task.period]);
       due.hidden = !due.textContent;
       if (overdue) due.className = 'late';
+      if (month && !due.hidden) title.append(due);
       if (planning) {
         row.classList.toggle('overdue', overdue);
         if (!overdue && normal++ % 2) row.dataset.color = 'violet';
