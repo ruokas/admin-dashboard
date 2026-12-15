@@ -87,3 +87,15 @@ test('ICS failas saugo tik aktyvius terminus ir tinkamai koduoja tekstą', () =>
       .every((line) => new TextEncoder().encode(line).length <= 75),
   );
 });
+
+test('Pakartotinis darbas paveldi susietą sistemą', () => {
+  const task = {
+    title: 'Bandymas',
+    due: '2026-12-15',
+    period: 'daily',
+    systemId: 's',
+  };
+  const tasks = [task];
+  transition(tasks, task, 'done', () => 'next');
+  assert.equal(tasks[1].systemId, 's');
+});

@@ -48,6 +48,7 @@ export function transition(tasks, task, stage, uid) {
     done: false,
     stage: 'todo',
   };
+  if (task.systemId) next.systemId = task.systemId;
   if (task.period === 'monthly') next.anchor = anchor;
   task.nextId = next.id;
   tasks.push(next);

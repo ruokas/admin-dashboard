@@ -37,7 +37,8 @@ test('Sites D1 – paskyrų izoliacija, pervadinimas, versijos ir pakartotinis a
   for (const id of ['a', 'b'])
     assert.equal((await (await call(id)).json()).spaces.length, 1);
   const path = 'spaces/main',
-    raw = '{"groups":[],"tasks":[{"name":"Bandymas"}]}';
+    raw =
+      '{"groups":[{"items":[{"id":"s","url":"https://demo.invalid/"}]}],"tasks":[{"title":"Bandymas","due":"2026-12-15","systemId":"s"}]}';
   const save = () => call('a', path, 'PUT', { raw, revision: 0 });
   assert.equal((await save()).status, 200);
   assert.equal((await save()).status, 409);

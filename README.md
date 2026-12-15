@@ -10,6 +10,12 @@ Privatus „Sites“ variantas naudoja platformos tapatybę ir D1. Viršutinėje
 
 Su Node.js 24 paleiskite `npm start`. Naršyklėje atverkite `http://127.0.0.1:3030` ir susikurkite bandomąją paskyrą. Šis režimas saugo erdves ir jų turinį faile `~/.ed-hub/hub.sqlite`. Sesija trunka iki 8 valandų. Atsijungimas yra darbo erdvių meniu. Nauji duomenys iš kito skirtuko matomi perkrovus. Atvira registracija skirta tik vietiniam bandymui. Nenaudokite šio serverio viešai ar jautriems duomenims. Statinis režimas lieka atskiras. [Perkėlimo į „Sites“ gairės](docs/sites.md).
 
+## Darbų maršrutai
+
+Pagrindinis vaizdas rodo po tris šiandienos ir vėluojančius nebaigtus darbus. Paspauskite „Šiandien“, kad atvertumėte kalendorių. Viršuje esantis meniu atveria ankstesnę apžvalgą, pranešimus, lentą, analitiką ir skydelį. Tiesioginės nuorodos „#routes“ ir „#overview“ atveria atitinkamus vaizdus.
+
+Pasirinkite „Sistemos“ ir pridėkite nuorodą. Kurdami darbą arba paspaudę jo pavadinimą, pasirinkite sistemą. Mygtukas linijos gale atveria nuorodą kitame skirtuke. Apskritimas žymi atlikimą. Pasikartojantis darbas išsaugo ryšį su sistema. Pašalinus nuorodą, darbas išlieka.
+
 ## ED Hub ir darbo erdvės
 
 - **Apžvalga** rodo šiandienos bei vėluojančius darbus ir iki penkių sistemų. Žvaigždute prisegtos nuorodos rodomos pirmiausia. Paiešką atveria `Ctrl+K` arba `/`.

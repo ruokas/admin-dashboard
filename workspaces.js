@@ -37,7 +37,7 @@ export function spaceUrl(href, id) {
   const url = new URL(href);
   if (id === primary) url.searchParams.delete('space');
   else url.searchParams.set('space', id);
-  url.hash = 'overview';
+  url.hash = !url.hash || url.hash === '#routes' ? 'routes' : 'overview';
   return url.href;
 }
 

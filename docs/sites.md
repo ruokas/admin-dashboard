@@ -15,3 +15,7 @@ Privati bandomoji versija skirta tik demonstraciniams duomenims. Prieigos prie s
 Su Node.js 24 paleiskite „npm ci“, „npm test“, „npm run lint“ ir „npm run build:sites“. „tests/sites.test.js“ tikrina Worker su SQLite pagrindu imituota D1 sąsaja. „npm start“ paleidžia vietinį SQLite variantą 3030 prievade.
 
 Prieš plečiant prieigą patikrinkite dvi platformos paskyras ir dvi naršykles su sintetiniais duomenimis. Patikrinkite atsijungimą, pervadinimą, išsaugojimą perkrovus, konfliktą dviejuose skirtukuose ir JSON eksporto bei importo ciklą. Importuokite tik į naują tuščią erdvę, palyginkite darbų, sistemų, kortelių ir žinių įrašų skaičius. Palikite originalias kopijas. Realiems duomenims reikia atskiro organizacijos leidimo.
+
+## Maršrutai
+
+Maršrutai naudoja tos pačios erdvės „spaces.raw“ dokumentą ir versijų kontrolę. Neprivalomas „tasks[].systemId“ nurodo „groups[].items[].id“ toje pačioje erdvėje. Ankstesnėms kopijoms ir D1 schemai migracijos nereikia. Prototipo demonstraciniai įrašai į diegiamą paketą neįtraukiami.

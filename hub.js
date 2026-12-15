@@ -1,3 +1,4 @@
+import { setupRoutes } from './routes.js';
 import { account } from './connection.js';
 import { setupOverview } from './overview.js';
 import { drawReport, setupImport, setupLibrary } from './resources.js';
@@ -7,7 +8,7 @@ import { setupSpaces } from './workspaces.js';
 import { I } from './icons.js';
 import { getActiveTheme } from './theme-utils.js';
 
-export const brandControls = `<a class="brand" href="#overview"><svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true">
+export const brandControls = `<a class="brand" href="#routes"><svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true">
       <path fill="#007776" d="M0 26 18 14 36 26 18 38Z"/>
       <path fill="#40ada6" opacity=".85" d="M0 19 18 7 36 19 18 31Z"/>
       <path fill="#91dcd3" opacity=".85" d="M0 12 18 0 36 12 18 24Z"/></svg>ED Hub</a>
@@ -15,6 +16,7 @@ export const brandControls = `<a class="brand" href="#overview"><svg width="36" 
 export const searchIcon = `<svg class="icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>`;
 
 const views = new Map([
+  ['routes', ['Maršrutai', I.map]],
   ['overview', ['Apžvalga', I.home]],
   ['tasks', ['Darbai', I.clipboard]],
   ['systems', ['Sistemos', I.globe]],
@@ -112,6 +114,7 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
       <label>Pavadinimas<input name="taskName" maxlength="160" required pattern=".*\\S.*"></label>
       <label>Terminas<input name="due" type="date" required></label>
       <label>Kartojimas<select name="period">${repeatOptions}</select></label>
+      <label>Sistema<select name="system"></select></label>
       <small id="repeatHelp"></small>
       <div><button type="button">Atšaukti</button><button>Išsaugoti</button></div>
     </form>
@@ -123,7 +126,28 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
   const editor = $('#taskEditor');
   const editForm = editor.querySelector('form');
   editor.querySelector('button').onclick = () => editor.close();
-  function editTask(task) {
+  function editTask(existing) {
+    const task = existing || {
+      id: uid(),
+      title: '',
+      due: localDay(),
+      period: 'none',
+      done: false,
+    };
+    $('#editTaskHeading').textContent = existing
+      ? 'Redaguoti darbą'
+      : 'Naujas darbas';
+    const system = editForm.elements.system;
+    system.replaceChildren(new Option('Be sistemos', ''));
+    // Assign missing legacy IDs only when the user confirms the link.
+    const options = new Map();
+    for (const { item, url } of catalog(read().groups)) {
+      const id = item.id || uid();
+      options.set(String(id), item);
+      system.add(new Option(item.title || url.hostname, id));
+    }
+    system.value = task.systemId || '';
+    if (system.selectedIndex < 0) system.selectedIndex = 0;
     const { taskName, due, period } = editForm.elements;
     taskName.value = task.title;
     due.value = task.due;
@@ -136,7 +160,17 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
         : 'Pažymėjus darbą atliktu, sukuriamas kitas kartojamos užduoties terminas.';
     editForm.onsubmit = (event) => {
       event.preventDefault();
+      if (!taskName.value.trim()) return;
       task.title = taskName.value.trim();
+      if (system.value) {
+        const selectedSystem = options.get(system.value);
+        if (!selectedSystem.id) selectedSystem.id = system.value;
+        task.systemId = selectedSystem.id;
+      } else delete task.systemId;
+      if (!existing) {
+        if (!Array.isArray(read().tasks)) read().tasks = [];
+        read().tasks.push(task);
+      }
       if (task.due !== due.value || task.period !== period.value)
         delete task.anchor;
       task.due = due.value;
@@ -144,7 +178,7 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
       if (layout === 'calendar') selectDay(task.due);
       editor.close();
       if (view === 'overview' && task.due > localDay()) location.hash = 'tasks';
-      save();
+      save(task);
     };
     editor.showModal();
   }
@@ -202,11 +236,29 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
     button.onclick = run;
     return button;
   }
-  function save() {
+  let libraryQuery = '';
+  const routes = setupRoutes({
+    hub: root,
+    read,
+    save,
+    uid,
+    day: localDay,
+    edit: editTask,
+    toggleTheme,
+    searchIcon,
+    calendar: () => {
+      selectDay(localDay());
+      location.hash = 'calendar';
+    },
+    library: (title) => {
+      libraryQuery = title;
+    },
+  });
+  function save(target) {
     commit();
-    draw();
+    draw(target);
   }
-  function draw() {
+  function draw(target) {
     const today = localDay();
     $('#plannerMessage').textContent = '';
     const query = search.value.trim().toLocaleLowerCase('lt');
@@ -217,6 +269,11 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
           (t) => t && typeof t.title === 'string' && typeof t.due === 'string',
         )
       : [];
+    if (view === 'routes') {
+      updateOverview(all, today, false);
+      routes.update(all, catalog(read().groups), target?.due ? target : null);
+      return;
+    }
     const tasks = all
       .filter((t) =>
         query
@@ -470,14 +527,16 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
   function route() {
     const hash = location.hash.slice(1);
     layout = ['kanban', 'calendar'].includes(hash) ? hash : 'tasks';
-    view = layout !== 'tasks' ? 'tasks' : views.has(hash) ? hash : 'overview';
+    view = layout !== 'tasks' ? 'tasks' : views.has(hash) ? hash : 'routes';
     date.value = layout === 'calendar' ? selected : localDay();
     const board = view === 'board';
+    routes.activate(view === 'routes');
     root.hidden = board;
     document.body.classList.toggle('hub-active', !board);
     document.body.scrollTop = 0;
     window.scrollTo(0, 0);
-    search.value = '';
+    search.value = view === 'library' ? libraryQuery : '';
+    libraryQuery = '';
     for (const a of root.querySelectorAll('nav a')) {
       if (a.hash === '#' + view) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
@@ -501,7 +560,7 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
   search.oninput = draw;
   window.addEventListener('hashchange', route);
   window.addEventListener('keydown', (e) => {
-    if (root.hidden || $('dialog[open]')) return;
+    if (view === 'routes' || root.hidden || $('dialog[open]')) return;
     if (
       ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') ||
       (e.key === '/' && e.target.tagName !== 'INPUT')
