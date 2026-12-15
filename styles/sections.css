@@ -166,7 +166,7 @@ body {
   margin-top: 12px;
 }
 #hub main {
-  padding: clamp(20px, 4vh, 58px) 1.4vw 32px;
+  padding: clamp(12px, 3vh, 44px) 1.4vw 18px;
   width: 100%;
   max-width: 1720px;
 }
@@ -316,7 +316,7 @@ body {
   background: none;
   border-bottom-color: currentColor;
 }
-#hub #plannerTools #ics {
+#hub #plannerTools :is(#quick, #ics) {
   font-size: 0.9em;
   color: var(--ink);
 }
@@ -365,7 +365,7 @@ body {
   overflow-wrap: anywhere;
   border-radius: 30px;
   padding: 0.38em 1.2em;
-  font-size: clamp(14px, 1.2vw, 20px);
+  font-size: clamp(14px, 1.4vw, 22px);
 }
 #hub [data-color='violet'] .systemChip,
 #hub .articleIndex [data-color='violet'] small {
@@ -383,7 +383,10 @@ body {
 }
 #hub:is([data-section='tasks'], [data-section='calendar']) #tasksList > div {
   display: grid;
-  grid-template-columns: minmax(140px, 20%) 1fr minmax(0, 18%) 42px 42px;
+  grid-template-columns: minmax(140px, 23%) minmax(0, 1fr) minmax(
+      0,
+      18%
+    ) 42px 42px;
   gap: 12px;
   padding: 18px 0;
   min-height: clamp(88px, 11vh, 135px);
@@ -399,7 +402,7 @@ body {
 }
 #hub:is([data-section='tasks'], [data-section='calendar']) #tasksList label {
   grid-area: 1/2;
-  font-size: clamp(19px, 2.05vw, 34px);
+  font-size: clamp(19px, 2.3vw, 36px);
   font-weight: 680;
   line-height: 1.25;
   gap: 2.6vw;
@@ -506,7 +509,7 @@ body {
   grid-column: 4;
 }
 #hub #planner .monthBar h3 {
-  font-size: clamp(19px, 1.65vw, 30px);
+  font-size: clamp(19px, 2.1vw, 34px);
 }
 #hub .monthBar button {
   background: transparent;
@@ -522,7 +525,8 @@ body {
   background: transparent;
   justify-content: center;
   align-items: center;
-  height: clamp(44px, 5.8vh, 70px);
+  height: clamp(44px, 5.6vh, 68px);
+  font-size: clamp(17px, 1.8vw, 28px);
 }
 #hub .monthGrid button[aria-pressed='true'] {
   color: #071629;
@@ -626,15 +630,23 @@ body {
   border-top: 1px solid var(--line);
   padding-top: 28px;
   display: grid;
-  grid-template-columns: 30% 23% 47%;
+  grid-template-columns: 24% 32% minmax(0, 44%);
   align-items: center;
   min-height: 40vh;
 }
+#hub #systemMap .branches {
+  position: relative;
+  align-self: stretch;
+  min-width: 0;
+}
+#hub #systemMap .branches:has(canvas[hidden]) {
+  display: none;
+}
 #hub #systemMap canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  min-height: 0;
-  align-self: stretch;
 }
 #hub[data-section='systems'] #linksList {
   margin: 0;
@@ -651,7 +663,7 @@ body {
   min-height: 48px;
   justify-content: start;
   padding: 0;
-  font-size: clamp(20px, 2.1vw, 36px);
+  font-size: clamp(22px, 2.55vw, 38px);
   color: var(--ink);
   font-weight: 680;
   overflow-wrap: anywhere;
@@ -684,7 +696,7 @@ body {
   display: grid;
   height: auto;
   justify-content: start;
-  font-size: clamp(18px, 1.9vw, 30px);
+  font-size: clamp(19px, 2.25vw, 34px);
   color: var(--ink);
   padding: 4px 0;
   text-align: left;
@@ -738,6 +750,7 @@ body {
   position: absolute;
   left: 8px;
   top: 18px;
+  box-sizing: border-box;
   width: 18px;
   height: 18px;
   border: 3px solid var(--ink);
@@ -746,8 +759,8 @@ body {
 #hub .articleIndex button:not(:last-child):after {
   content: '';
   position: absolute;
-  top: 42px;
-  left: 18px;
+  top: 36px;
+  left: 15px;
   width: 4px;
   bottom: -18px;
   background: var(--blue);
@@ -781,7 +794,8 @@ body {
 }
 #hub #articles article .articleText {
   order: 2;
-  font-size: clamp(17px, 1.46vw, 23px);
+  font-size: clamp(18px, 1.95vw, 30px);
+  line-height: 1.55;
   max-width: 65ch;
 }
 #hub #articles > p {
@@ -855,7 +869,7 @@ body {
 }
 #hub #report .weekBars {
   grid-column: 1/-1;
-  margin: 24px 0;
+  margin: 12px 0;
   gap: 0;
 }
 #hub #report .weekBars button {
@@ -866,6 +880,7 @@ body {
 }
 #hub #report .weekBars button b {
   font-size: 1.55em;
+  line-height: 1.2;
 }
 #hub #report .weekBars button > span:first-of-type {
   overflow: visible;
@@ -914,7 +929,7 @@ body {
   color: var(--teal);
   font-weight: 700;
 }
-#hub #report .weekBars small:last-child {
+#hub #report .weekBars small + small {
   font-size: 14px;
 }
 /* Keep the board's original drag and resize surface. */
@@ -1099,6 +1114,218 @@ body.board-mode {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+#hub #quick[aria-expanded='true'] {
+  color: var(--teal);
+}
+#hub #plannerTools + #newTask {
+  margin: 0 0 20px;
+}
+#hub #agenda h3 small,
+#hub #tasksList small span {
+  display: block;
+  font-size: 0.78em;
+}
+#hub #agenda h3 small {
+  font-weight: 400;
+  color: var(--dim);
+  margin-top: 5px;
+}
+#hub #agenda h3 small::first-letter,
+#hub #tasksList small::first-letter {
+  text-transform: uppercase;
+}
+#hub #tasksList button .icon {
+  width: 1.36rem;
+  height: 1.36rem;
+}
+#hub #articles .articleText b {
+  color: var(--teal);
+}
+#hub #articles article footer {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+#hub #articles article footer :is(a, button) {
+  font-size: clamp(15px, 1.35vw, 22px);
+  min-height: 44px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  height: auto;
+}
+#hub #connections section > small {
+  font-size: 1.08em;
+  color: var(--dim);
+}
+#hub #connections :is(button, a),
+#hub #linksList .systemName {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  height: auto;
+}
+#hub #planner .lane:last-child h3:before {
+  content: '✓';
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+#hub .lane article small:not(.late) {
+  color: var(--stage);
+}
+#hub .lane select {
+  font-size: clamp(16px, 1.4vw, 22px);
+  font-weight: 600;
+  height: 2.55em;
+}
+#hub #report .completion strong {
+  line-height: 1.1;
+}
+#hub #report .legend {
+  font-size: clamp(16px, 1.55vw, 24px);
+}
+#hub #report .splitBar .todo {
+  background: color-mix(in srgb, var(--dim) 23%, var(--sheet));
+}
+#hub #report .weekBars button > span:first-of-type:after {
+  box-sizing: border-box;
+  width: 1em;
+  height: 1em;
+  bottom: -0.5em;
+  border-width: 3px;
+}
+#hub #report .weekBars small {
+  font-size: 1em;
+}
+#hub #report .weekBars small + small {
+  font-size: 0.76em;
+}
+.board-mode .group--links .item {
+  position: relative;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 14px;
+}
+.board-mode .group--links .item .actions {
+  width: auto;
+  flex: none;
+}
+.board-mode .group--links .item .favicon {
+  position: relative;
+  background: var(--sheet);
+  color: var(--teal);
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.board-mode .group--links .item .meta .title {
+  flex: 0 1 auto;
+  font-size: clamp(16px, 1.4vw, 22px);
+}
+.board-mode .group--links .items-scroll {
+  gap: 0;
+}
+.board-mode .group--links .item:not(:first-child):before,
+.board-mode .group--links .item:not(:last-child):after {
+  content: '';
+  position: absolute;
+  left: 19.5px;
+  width: 3px;
+  height: calc(50% - 11px);
+  background: var(--teal);
+}
+.board-mode .group--links .item:not(:first-child):before {
+  top: 0;
+}
+.board-mode .group--links .item:not(:last-child):after {
+  bottom: 0;
+}
+.board-mode .group--links .item:hover {
+  transform: none;
+}
+.board-mode .page-header {
+  flex-wrap: wrap;
+}
+.board-mode .page-header > .title {
+  flex-wrap: wrap;
+}
+.board-mode .page-header .primary-actions:has(#addMenu:only-child) {
+  flex: none;
+}
+.board-mode .page-header :is(#helpBtn, #pageIconImageBtn, #pageIconClearBtn) {
+  padding: 4px;
+  min-width: 36px;
+}
+.board-mode.is-editing .page-header > .title:after {
+  font-size: clamp(16px, 1.5vw, 24px);
+}
+.board-mode.is-editing > main:before {
+  content: 'Laisva darbo drobė';
+  display: block;
+  color: var(--dim);
+  margin-bottom: 18px;
+}
+
+.board-mode .group.selected {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+.board-mode .group-header h2 {
+  font-size: clamp(18px, 1.65vw, 26px);
+}
+.board-mode .page-header :is(#editBtn, #addBtn, #dataMenuBtn) {
+  font-size: clamp(16px, 1.5vw, 24px);
+}
+@media (min-width: 1000px) {
+  #hub #planner .monthBar h3 {
+    margin: 0;
+  }
+  #hub .monthBar button:first-of-type {
+    order: -1;
+  }
+  #hub .monthBar button:nth-of-type(2) {
+    order: 2;
+    margin-left: auto;
+  }
+  #hub .monthBar button {
+    font-size: 1.08em;
+    min-height: 44px;
+    min-width: 44px;
+  }
+  #hub .monthBar button:not(:nth-of-type(2)) {
+    border: 0;
+    font-size: 1.6em;
+  }
+  #hub #articles article {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    align-items: start;
+    gap: 24px 14px;
+  }
+  #hub #articles article footer {
+    max-width: 32vw;
+    justify-content: end;
+    margin: 0;
+  }
+  #hub #articles article .articleText {
+    grid-column: 1/-1;
+  }
+  #hub #report .late {
+    font-size: 1.55em;
+  }
+  #hub #connections > a {
+    font-size: 1.4em;
+  }
+  #hub #linksList .systemName {
+    min-height: 60px;
+  }
+  #hub #plannerTools button {
+    min-height: 44px;
+  }
+}
 @media (max-width: 790px) {
   #hub .bar {
     flex-wrap: wrap;
@@ -1187,7 +1414,7 @@ body.board-mode {
     font-size: 16px;
     padding: 8px;
   }
-  #hub #plannerTools #ics {
+  #hub #plannerTools :is(#quick, #ics) {
     font-size: 14px;
   }
   #hub[data-section='tasks'] #tasksList > div,
@@ -1287,7 +1514,7 @@ body.board-mode {
     min-height: 0;
     padding-top: 0;
   }
-  #hub #systemMap canvas {
+  #hub #systemMap .branches {
     display: none;
   }
   #hub[data-section='systems'] #linksList {
@@ -1306,7 +1533,7 @@ body.board-mode {
     justify-self: start;
   }
   #hub #connections section {
-    border-left: 3px solid var(--teal);
+    border: 0;
     border-radius: 0;
     padding: 6px 12px;
     margin-top: 14px;
@@ -1332,7 +1559,7 @@ body.board-mode {
   #hub #report .late {
     font-size: 16px;
   }
-  #hub #report .weekBars small:last-child {
+  #hub #report .weekBars small + small {
     font-size: 11px;
   }
   .board-mode .page-header {
@@ -1380,5 +1607,219 @@ body.board-mode {
   }
   #hub .overviewHeading :is(#planTask, #addArticle, #openLanes) {
     padding: 10px 8px;
+  }
+}
+
+@media (max-width: 790px) {
+  #hub #plannerTools {
+    margin-bottom: 12px;
+  }
+  #hub #plannerTools div {
+    width: 100%;
+    justify-content: space-between;
+  }
+  #hub #plannerTools :is(button, a) {
+    min-height: 44px;
+    padding: 6px 4px;
+  }
+  #hub #plannerTools div:last-child {
+    gap: 2px;
+  }
+  #hub #plannerTools button {
+    font-size: 14px;
+  }
+  #hub #report .weekBars button {
+    font-size: 14px;
+  }
+  #hub #report .weekBars small + small {
+    font-size: 12px;
+  }
+  #hub #report .weekBars {
+    margin: 12px 0;
+  }
+  #hub #report .completion strong {
+    font-size: 44px;
+  }
+  #hub #report .completion small {
+    font-size: 16px;
+  }
+  #hub .panels {
+    margin-top: 16px;
+  }
+  #hub .monthGrid {
+    gap: 2px;
+  }
+  #hub .monthGrid button {
+    height: 44px;
+  }
+  #hub .monthBar button {
+    min-height: 44px;
+  }
+  #hub .bar button:not(#spacePicker) {
+    width: 38px;
+    min-height: 44px;
+    padding: 4px;
+  }
+  #hub .bar #spacePicker {
+    min-height: 44px;
+  }
+  #hub .bar .brand {
+    min-height: 44px;
+  }
+  #hub .overviewHeading :is(#planTask, #addArticle, #openLanes) {
+    min-height: 44px;
+  }
+  #hub #connections section {
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+  }
+  #hub #connections button {
+    min-height: 44px;
+  }
+  #hub nav a {
+    font-size: 12px;
+  }
+  .board-mode .group-header h2 {
+    font-size: 18px;
+  }
+}
+
+#hub #planner .lane h3:before {
+  flex: none;
+}
+#hub #planner .lane:first-child h3:after {
+  background: linear-gradient(to right, var(--blue), var(--lavender));
+}
+#hub #planner .lane:nth-child(2) h3:after {
+  background: linear-gradient(to right, var(--lavender), var(--teal));
+}
+#hub #planner .lane:last-child h3:before {
+  font-size: 0.86em;
+  width: 1.28em;
+  height: 1.28em;
+  line-height: 1;
+}
+#hub #agenda h3 {
+  font-size: clamp(23px, 2.4vw, 36px);
+}
+#hub #agenda h3 small {
+  font-size: 0.7em;
+}
+#hub .articleIndex button:before {
+  box-sizing: border-box;
+}
+#hub #articles .articleIndex button {
+  font-size: clamp(18px, 2vw, 30px);
+}
+#hub .articleIndex button[data-color='violet']:after {
+  background: var(--lavender);
+}
+@media (min-width: 1000px) {
+  #hub[data-section='calendar'] #agenda #tasksList label {
+    font-size: clamp(17px, 1.8vw, 28px);
+  }
+  #hub[data-section='calendar'] #agenda #tasksList a {
+    font-size: clamp(14px, 1.25vw, 19px);
+  }
+  #hub #planner .lane article button {
+    font-size: clamp(20px, 2.12vw, 32px);
+  }
+  #hub #planner .lane article small {
+    font-size: 1.17em;
+  }
+  #hub #planner .lane h3 {
+    font-size: clamp(21px, 2.25vw, 34px);
+  }
+  #hub[data-section='systems'] #directory :is(#addSystem, #importSystems) {
+    font-size: 1.16em;
+    height: auto;
+    min-height: 48px;
+  }
+}
+@media (min-height: 980px) and (min-width: 1100px) {
+  #hub main {
+    padding-top: 5vh;
+  }
+  #hub nav {
+    padding-block: 3.6vh;
+  }
+}
+@media (max-width: 790px) {
+  #hub #tasksList > div {
+    position: relative;
+  }
+  #hub:is([data-section='tasks'], [data-section='calendar'])
+    #tasksList
+    > div:not(:only-child):before {
+    content: '';
+    position: absolute;
+    width: 3px;
+    left: 11.5px;
+    background: var(--route);
+    top: 0;
+    bottom: -1px;
+  }
+  #hub:is([data-section='tasks'], [data-section='calendar'])
+    #tasksList
+    > div:first-child:before {
+    top: 34px;
+  }
+  #hub:is([data-section='tasks'], [data-section='calendar'])
+    #tasksList
+    > div:last-child:before {
+    bottom: calc(100% - 34px);
+  }
+  #hub:is([data-section='tasks'], [data-section='calendar']) #tasksList label {
+    align-self: start;
+    padding-top: 5px;
+  }
+  #hub:is([data-section='tasks'], [data-section='calendar']) #tasksList input {
+    align-self: start;
+  }
+  #hub #report .weekBars small + small {
+    align-self: start;
+  }
+  .board-mode .page-header {
+    flex-flow: row wrap;
+  }
+  .board-mode .page-header > .title {
+    flex: 1 1 100%;
+  }
+  .board-mode .page-header .secondary-actions {
+    gap: 5px;
+  }
+}
+
+@media (min-width: 791px) and (max-width: 1100px) {
+  #hub .bar #saveState {
+    flex: none;
+  }
+  #hub .bar kbd {
+    display: none;
+  }
+  #hub .bar {
+    gap: 8px;
+  }
+  #hub .bar #spacePicker {
+    max-width: 15vw;
+  }
+  .board-mode .page-header > .title {
+    flex: 1 1 100%;
+  }
+  .board-mode .page-header {
+    justify-content: flex-start;
+  }
+}
+@media (min-width: 791px) {
+  .board-mode .page-header:has(#addMenu) .primary-actions {
+    max-width: 100%;
+  }
+}
+@media (max-width: 790px) {
+  .board-mode .page-header .primary-actions:has(#addMenu:only-child) {
+    width: 100%;
+  }
+  .board-mode #addMenuList {
+    max-width: 100%;
   }
 }

@@ -67,7 +67,7 @@ export function renderLanes(container, tasks, today, move, edit, systems) {
       const select = node(card, 'select');
       select.setAttribute('aria-label', 'Būsena · ' + task.title);
       for (const [value, title] of Object.entries(stages))
-        select.add(new Option(title, value));
+        select.add(new Option(value === 'done' ? '✓ ' + title : title, value));
       select.value = key;
       select.onchange = () => move(task, select.value);
     }

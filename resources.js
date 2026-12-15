@@ -69,8 +69,11 @@ export function drawReport(root, tasks, today, openDay) {
     node(button, 'b', count);
     const track = node(button, 'span');
     node(track, 'span').style.height = (100 * count) / max + '%';
-    node(button, 'small', formatter.format(new Date(day + 'T00:00:00Z')));
-    node(button, 'span', day.slice(8));
+    node(
+      button,
+      'small',
+      formatter.format(new Date(day + 'T00:00:00Z')) + ' ' + day.slice(8),
+    );
     if (day === today) {
       button.setAttribute('aria-current', 'date');
       node(button, 'small', 'Šiandien');
@@ -264,7 +267,14 @@ export function setupLibrary(root, read, save, uid) {
       else list.replaceChildren();
     }
     function content(detail, entry, link) {
-      node(detail, 'div', entry.text).className = 'articleText';
+      const body = node(detail, 'div');
+      body.className = 'articleText';
+      for (const [i, line] of entry.text.split('\n').entries()) {
+        if (i) body.append('\n');
+        const prefix = line.match(/^\d+[.)]\s+/)?.[0] || '';
+        if (prefix) node(body, 'b', prefix);
+        body.append(line.slice(prefix.length));
+      }
       const footer = node(detail, 'footer');
       if (link) {
         const a = node(
@@ -326,16 +336,23 @@ export function setupDirectory(root) {
     const w = box.width;
     ctx.strokeStyle = getComputedStyle(root).getPropertyValue('--teal').trim();
     ctx.lineWidth = 5;
-    for (const branch of panel.querySelectorAll('section')) {
+    const branches = panel.querySelectorAll('section');
+    const fork = (midpoint(branches[0]) + midpoint(branches[1])) / 2;
+    for (const branch of branches) {
       const end = midpoint(branch);
       ctx.beginPath();
       ctx.moveTo(0, start);
-      ctx.lineTo(w * 0.18, start);
-      ctx.bezierCurveTo(w * 0.43, start, w * 0.59, end, w * 0.83, end);
-      ctx.lineTo(w - 18, end);
+
+      const tip = Math.max(0, w - 32);
+      ctx.lineTo(tip * 0.26, start);
+      ctx.quadraticCurveTo(tip * 0.32, start, tip * 0.36, (start + fork) / 2);
+      ctx.lineTo(tip * 0.48, fork);
+      ctx.lineTo(tip * 0.78, end * 0.9 + fork * 0.1);
+      ctx.quadraticCurveTo(tip * 0.82, end, tip * 0.88, end);
+      ctx.lineTo(w - 28, end);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(w - 10, end, 7, 0, Math.PI * 2);
+      ctx.arc(w - 15, end, 12, 0, Math.PI * 2);
       ctx.stroke();
     }
   }

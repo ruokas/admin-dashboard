@@ -18,7 +18,7 @@ Pasirinkite „Sistemos“ ir pridėkite nuorodą. Kurdami darbą arba paspaudę
 
 ## ED Hub skiltys
 
-Apatinė juosta sujungia maršrutus, darbus (#tasks), sistemas (#systems), žinių bazę (#library) ir analitiką (#analytics). Meniu pasieksite skydelį (#board) ir apžvalgą. Darbų sąrašas, lenta (#kanban) ir kalendorius (#calendar) rodo tuos pačius darbus. Analitikoje pasirinkus dieną atveriamas jos kalendorius. Kuriant darbą iš kalendoriaus siūloma pasirinkta data.
+Apatinė juosta sujungia maršrutus, darbus (#tasks), sistemas (#systems), žinių bazę (#library) ir analitiką (#analytics). Meniu pasieksite skydelį (#board) ir apžvalgą. Darbų sąrašas, lenta (#kanban) ir kalendorius (#calendar) rodo tuos pačius darbus. Analitikoje pasirinkus dieną atveriamas jos kalendorius. Kuriant darbą iš kalendoriaus siūloma pasirinkta data. Šalia eksporto pasirinkę „Greitas įvedimas“ išskleisite trumpą darbo formą.
 
 Sistemų sąraše paspaudę pavadinimą matysite susijusius darbus ir žinių bazės įrašus. Rodyklė atveria pačią sistemą. Žinių bazėje pasirinkite įrašą, kad atvertumėte jo turinį ir redagavimo veiksmus. Skydelyje išlieka individualus kortelių išdėstymas ir nuorodų paieška.
 

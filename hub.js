@@ -82,7 +82,7 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
           <h2>${I.clipboard}<span>Dienos darbai</span><a href="#tasks">Visi darbai →</a></h2>
           <div id="plannerTools">
             <div><a href="#tasks">Sąrašas</a><a href="#kanban">Lenta</a><a href="#calendar">Kalendorius</a></div>
-            <button id="ics" title="Eksportuoti visus aktyvius darbus kaip visos dienos įvykius">${I.calendar} Eksportuoti .ics</button>
+            <div><button id="quick" aria-expanded="false" aria-controls="newTask">${I.plus} Greitas įvedimas</button><button id="ics" title="Eksportuoti visus aktyvius darbus kaip visos dienos įvykius">${I.calendar} Eksportuoti .ics</button></div>
           </div>
           <div id="planner"></div>
           <div id="agenda"><h3 hidden></h3><div id="tasksList"></div></div>
@@ -97,7 +97,7 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
         <section id="directory">
           <h2>${I.globe} Sistemos <a href="#systems">Visos sistemos →</a></h2>
           <button id="importSystems">${I.table} Importuoti iš skaičiuoklės</button>
-          <div id="systemMap"><div id="linksList"></div><canvas aria-hidden="true" hidden></canvas><div id="connections" hidden></div></div>
+          <div id="systemMap"><div id="linksList"></div><div class="branches" aria-hidden="true"><canvas hidden></canvas></div><div id="connections" hidden></div></div>
           <button id="addSystem">${I.plus} Pridėti sistemą</button>
         </section>
         <section id="library">
@@ -136,6 +136,13 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
   $('#moreViews').onclick = () => menu.showModal();
   menu.querySelectorAll('a').forEach((a) => (a.onclick = () => menu.close()));
   $('#planTask').onclick = () => editTask();
+  const quick = $('#quick');
+  const quickForm = $('#newTask');
+  quick.onclick = () => {
+    quickForm.hidden = !quickForm.hidden;
+    quick.setAttribute('aria-expanded', String(!quickForm.hidden));
+    if (!quickForm.hidden) quickForm.querySelector('input').focus();
+  };
   const map = setupDirectory(root);
   let selectedItem;
   let requestedEntry;
@@ -368,6 +375,11 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
     $('#directory h2 a').hidden = view === 'systems' && !query;
     const planning = view === 'tasks' && !query;
     $('#plannerTools').hidden = !planning;
+    quickForm.hidden =
+      planning && quick.getAttribute('aria-expanded') !== 'true';
+    if (planning) $('#plannerTools').after(quickForm);
+    else $('#agenda').after(quickForm);
+    if ((planning && layout !== 'tasks') || reporting) stats.hidden = true;
     $('#ics').disabled = !open.length;
     for (const a of root.querySelectorAll('#plannerTools a')) {
       if (a.hash === '#' + layout) a.setAttribute('aria-current', 'page');
@@ -388,16 +400,21 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
     const visible = month ? tasks.filter((t) => t.due === selected) : tasks;
     const heading = $('#agenda h3');
     heading.hidden = !month;
-    if (month)
-      heading.textContent =
-        new Date(selected + 'T00:00:00Z').toLocaleDateString('lt-LT', {
-          weekday: 'long',
-          month: 'long',
-          day: 'numeric',
-          timeZone: 'UTC',
-        }) +
-        ' · Darbų ' +
-        visible.length;
+    if (month) {
+      const day = new Date(selected + 'T00:00:00Z');
+      heading.textContent = day.toLocaleDateString('lt-LT', {
+        month: 'long',
+        day: 'numeric',
+        timeZone: 'UTC',
+      });
+      element(
+        'small',
+        heading,
+        day.toLocaleDateString('lt-LT', { weekday: 'long', timeZone: 'UTC' }) +
+          ' · Darbų ' +
+          visible.length,
+      );
+    }
     const list = $('#tasksList');
     list.hidden = lanes;
     list.replaceChildren();
@@ -434,9 +451,27 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
             ? 'Šiandien'
             : task.due,
       );
-      if (stageOf(task) === 'doing') due.prepend('Vykdoma · ');
+      if (month) due.textContent = overdue ? 'Vėluoja' : '';
+      else if (section === 'tasks' && task.due !== today) {
+        const deadline = new Date(task.due + 'T00:00:00Z');
+        if (Number.isFinite(deadline.getTime())) {
+          due.textContent = deadline.toLocaleDateString('lt-LT', {
+            year:
+              task.due.slice(0, 4) !== today.slice(0, 4)
+                ? 'numeric'
+                : undefined,
+            month: 'long',
+            day: 'numeric',
+            timeZone: 'UTC',
+          });
+          if (overdue) element('span', due, 'Vėluoja');
+        }
+      }
+      if (stageOf(task) === 'doing')
+        due.prepend(due.textContent ? 'Vykdoma · ' : 'Vykdoma');
       if (periods[task.period] && task.period !== 'none' && !task.nextId)
-        due.append(' · ' + periods[task.period]);
+        due.append((due.textContent ? ' · ' : '') + periods[task.period]);
+      due.hidden = !due.textContent;
       if (overdue) due.className = 'late';
       if (planning) {
         row.classList.toggle('overdue', overdue);
@@ -631,6 +666,7 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
     const hash = location.hash.slice(1);
     layout = ['kanban', 'calendar'].includes(hash) ? hash : 'tasks';
     view = layout !== 'tasks' ? 'tasks' : views.has(hash) ? hash : 'routes';
+    quick.setAttribute('aria-expanded', 'false');
     date.value = layout === 'calendar' ? selected : localDay();
     const board = view === 'board';
     syncThemeIcon();

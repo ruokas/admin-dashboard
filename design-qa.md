@@ -18,4 +18,10 @@ Peržiūrėti 1487 × 1058 ir 375 × 812 vaizdai. Patikrinti 375, 768 ir 1440 px
 
 Patikrinta susietos instrukcijos redagavimas, datos perkėlimas į darbo formą, būsenos išlikimas perkrovus, eksportas, temos išlikimas ir paieška. Surinktame „Sites“ serveryje su D1 sąsają imituojančia „SQLite“ atminties baze patikrintas įrašymas, pakartotinis atvėrimas, bandymas po ryšio klaidos ir antros paskyros atskyrimas. Tikros D1 bazės įrašai bandymams nenaudoti.
 
+## Pakartotinis palyginimas su septyniais maketais
+
+Privačios 3 versijos tušti rodiniai tikrinti 1440 × 900 ir 390 × 844 naršyklės langais. Užpildyti rodiniai lyginti su maketais vietoje naudojant sintetinius įrašus. Darbų greito įvedimo forma išskleidžiama, datos ir terminai atskirti, kalendoriuje ir analitikoje pašalintas suvestinės dubliavimas. Skaitymo srityje išryškinti žingsniai. Skydelio išdėstymas išlieka naudotojo valdomas.
+
+Keičiant plotį nuo 1440 iki 390 ir atgal per 800 bei 1024 px, sistemų jungčių drobės aukštis grįžta į 365 px. 800 px lange patikrintas išskleistas skydelio pridėjimo meniu. Surinktame vietiniame „Sites“ variante patikrinti visi septyni rodiniai abiem temomis 320, 390, 800, 1024 ir 1440 px pločiais. Papildomai patikrintas greitas įvedimas sąraše ir kalendoriuje.
+
 final result: passed
