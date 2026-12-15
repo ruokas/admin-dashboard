@@ -7,6 +7,13 @@ import { setupSpaces } from './workspaces.js';
 import { I } from './icons.js';
 import { getActiveTheme } from './theme-utils.js';
 
+export const brandControls = `<a class="brand" href="#overview"><svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true">
+      <path fill="#007776" d="M0 26 18 14 36 26 18 38Z"/>
+      <path fill="#40ada6" opacity=".85" d="M0 19 18 7 36 19 18 31Z"/>
+      <path fill="#91dcd3" opacity=".85" d="M0 12 18 0 36 12 18 24Z"/></svg>ED Hub</a>
+    <button id="spacePicker" aria-haspopup="dialog" title="Darbo erdvės">${I.folder}<span></span>${I.arrowDown}</button>`;
+export const searchIcon = `<svg class="icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>`;
+
 const views = new Map([
   ['overview', ['Apžvalga', I.home]],
   ['tasks', ['Darbai', I.clipboard]],
@@ -43,18 +50,14 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
     .join('');
   root.innerHTML = `
   <aside>
-    <a class="brand" href="#overview"><svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true">
-      <path fill="#007776" d="M0 26 18 14 36 26 18 38Z"/>
-      <path fill="#40ada6" opacity=".85" d="M0 19 18 7 36 19 18 31Z"/>
-      <path fill="#91dcd3" opacity=".85" d="M0 12 18 0 36 12 18 24Z"/></svg>ED Hub</a>
-    <button id="spacePicker" aria-haspopup="dialog" title="Darbo erdvės">${I.folder}<span></span>${I.arrowDown}</button>
+    ${brandControls}
     <nav>${Array.from(views, ([key, [title, icon]]) => `<a href="#${key}">${icon}${title}</a>`).join('')}</nav>
 
   </aside>
   <div class="workspace">
     <div class="bar">
       <div id="saveState" role="status"><strong></strong><span>Atverta</span></div>
-      <label><svg class="icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+      <label>${searchIcon}
         <input type="search" aria-label="Ieškoti darbų, sistemų ir žinių" placeholder="Ieškoti darbų, sistemų ir žinių…"><kbd>Ctrl K</kbd></label>
       <button id="alerts" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 14 0c0 5 2 6 2 7H3c0-1 2-2 2-7M10 20q2 3 4 0"/></svg><b></b></button>
       <button id="mode" aria-label="Keisti temą"></button>
