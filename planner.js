@@ -7,7 +7,11 @@ export const periods = {
 };
 
 export function stageOf(task) {
-  return task.done ? 'done' : task.stage === 'doing' ? 'doing' : 'todo';
+  return task.done
+    ? 'done'
+    : ['doing', 'blocked', 'idea'].includes(task.stage)
+      ? task.stage
+      : 'todo';
 }
 
 // Use civil dates in UTC so daylight saving changes never shift the deadline.
@@ -48,7 +52,16 @@ export function transition(tasks, task, stage, uid) {
     done: false,
     stage: 'todo',
   };
-  if (task.systemId) next.systemId = task.systemId;
+  for (const key of [
+    'systemId',
+    'projectId',
+    'priority',
+    'role',
+    'description',
+  ])
+    if (task[key]) next[key] = task[key];
+  if (task.checks)
+    next.checks = task.checks.map(({ text }) => ({ text, done: false }));
   if (task.period === 'monthly') next.anchor = anchor;
   task.nextId = next.id;
   tasks.push(next);

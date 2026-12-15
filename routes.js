@@ -1,5 +1,5 @@
 import { I } from './icons.js';
-import { transition } from './planner.js';
+import { transition, stageOf } from './planner.js';
 
 export function setupRoutes({
   hub,
@@ -31,7 +31,7 @@ export function setupRoutes({
  <div class="intro"><h1>Darbų maršrutai</h1><time></time></div>
  <div id="map"><canvas aria-hidden="true"></canvas><button id="today" title="Atverti kalendorių">Šiandien</button><div id="rows"></div></div>
  <div id="pages" hidden><button id="prev">Ankstesni</button><span></span><button id="next">Kiti</button></div><div class="tools"><a data-view="tasks">${I.clipboard}Visi darbai</a><button class="primary" id="create">${I.plus}Naujas darbas</button><a data-view="library">${I.book}Žinių bazė</a><a data-view="systems">${I.globe}Sistemos</a></div>
- <dialog id="choices"><h2>Meniu</h2><a data-view="overview">Apžvalga</a><a data-view="calendar">Kalendorius</a><a data-view="kanban">Lenta</a><a data-view="analytics">Analitika</a><a data-view="board">Skydelis</a><button id="theme">Keisti temą</button><button id="notices">Pranešimai</button><form method="dialog"><button>Uždaryti</button></form></dialog>
+ <dialog id="choices"><h2>Meniu</h2><a data-view="portfelis">Projektų portfelis</a><a data-view="vadovas">Vadovo apžvalga</a><a data-view="overview">Apžvalga</a><a data-view="calendar">Kalendorius</a><a data-view="kanban">Lenta</a><a data-view="analytics">Analitika</a><a data-view="board">Skydelis</a><button id="theme">Keisti temą</button><button id="notices">Pranešimai</button><form method="dialog"><button>Uždaryti</button></form></dialog>
 <div id="notice" role="status" hidden></div>`;
   $('.find').insertAdjacentHTML('afterbegin', searchIcon);
   $('.mast').prepend(brand);
@@ -180,7 +180,7 @@ export function setupRoutes({
         (task.done ? 'Grąžinti į aktyvius · ' : 'Atlikta · ') + task.title,
       );
       stop.onchange = () => {
-        const old = task.stage === 'doing' ? 'doing' : 'todo';
+        const old = stageOf(task);
         $('#notice').hidden = true;
         transition(read().tasks, task, stop.checked ? 'done' : 'todo', uid);
 

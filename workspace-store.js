@@ -1,3 +1,4 @@
+import { historyTracker } from './project-model.js';
 import { account } from './connection.js';
 import { storageKey, decodeWorkspace, emptyWorkspace } from './storage.js';
 
@@ -144,7 +145,9 @@ export async function openWorkspace(
       if (!keepTitle) return adopt(server, apply);
       // Reapply only this title on top of the reviewed server revision.
       const data = decodeWorkspace(server.raw);
+      const log = historyTracker(data);
       data.tasks.find((task) => task.id === rename.id).title = rename.local;
+      log.track(data);
       apply(data);
       revision = server.revision;
       base = server.raw;
@@ -185,6 +188,17 @@ function compareRename(base, latest, remote) {
   const matches = server.tasks.filter((t) => t?.id === task.id);
   if (matches.length !== 1 || !matches[0].title) return;
   const result = { id: task.id, local: task.title, remote: matches[0].title };
+  if (
+    local.projects &&
+    task.history?.length === 1 + (old.tasks[i].history?.length || 0) &&
+    task.history[0].text ===
+      'Darbas · ' + old.tasks[i].title + ' → ' + task.title &&
+    JSON.stringify(task.history.slice(1)) ===
+      JSON.stringify(old.tasks[i].history || [])
+  ) {
+    if (old.tasks[i].history) task.history = old.tasks[i].history;
+    else delete task.history;
+  }
   task.title = old.tasks[i].title;
   if (JSON.stringify(local) === base) return result;
 }

@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { randomBytes, scrypt, timingSafeEqual, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
+import { readFileSync } from 'node:fs';
 import { readFile, mkdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -56,6 +57,32 @@ export function createHub(filename) {
       PRIMARY KEY(owner,id), UNIQUE(owner,slug)
     );
   `);
+  function transaction(run) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const value = run();
+      db.exec('COMMIT');
+      return value;
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+  transaction(() => {
+    if (
+      !db
+        .prepare(
+          "SELECT 1 FROM pragma_table_info('spaces') WHERE name='separated'",
+        )
+        .get()
+    )
+      db.exec(
+        readFileSync(
+          new URL('../drizzle/0001_projects.sql', import.meta.url),
+          'utf8',
+        ),
+      );
+  });
   const query = (sql) => db.prepare(sql);
   let attempts = [];
   async function handle(req, res) {
@@ -178,6 +205,12 @@ export function createHub(filename) {
     }
     const result = await handleSpaces(
       {
+        batch: (statements) =>
+          transaction(() =>
+            statements
+              .map(([sql, ...args]) => query(sql).run(...args).changes)
+              .at(-1),
+          ),
         first: (sql, ...args) => query(sql).get(...args),
         run: (sql, ...args) => query(sql).run(...args).changes,
       },

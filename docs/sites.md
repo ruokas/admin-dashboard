@@ -7,7 +7,7 @@ Privati bandomoji versija skirta tik demonstraciniams duomenims. Prieigos prie s
 - Statinis „index.html“ naudoja naršyklės saugyklą. „npm start“ naudoja vietines paskyras ir SQLite. Šių režimų duomenys automatiškai neperkeliami.
 - „npm run build:sites“ iš esamų ES modulių ir stilių sukuria vieną Worker modulį „dist/server/index.js“. Vietinis registracijos serveris neįtraukiamas. „account.js“ prieš įkeldamas „app.js“ sukonfigūruoja paskyrą. Nutrūkus ryšiui siūloma bandyti dar kartą arba atsisiųsti neišsaugotą kopiją.
 - „server/sites.js“ skirtas tik „Sites“ tarpinei prieigai, kuri nustato oai-authenticated-user-id. Nepublikuoti tiesiogiai kaip atskiro Worker. X-ED-User saugo nuo pasikeitusios paskyros kitame skirtuke ir nesuteikia teisių.
-- „server/spaces.js“ aptarnauja SQLite ir D1. Turinys yra vienas JSON dokumentas erdvei. D1 variante riba 1 900 000 UTF-8 baitų. Sąlyginis UPDATE tikrina savininką, erdvę ir versiją. Pasenęs įrašas atmetamas (409). Pervadinimas nekeičia turinio versijos. Ankstesnės turinio versijos nekaupiamos.
+- „server/spaces.js“ aptarnauja SQLite ir D1. API perduoda visą erdvės JSON dokumentą, versija bendra visai erdvei. D1 variante riba 1 900 000 UTF-8 baitų. Sąlyginis UPDATE tikrina savininką, erdvę ir versiją. Pasenęs įrašas atmetamas (409). Pervadinimas nekeičia turinio versijos. Visų dokumento versijų archyvo nėra.
 - „.openai/hosting.json“ nurodo D1 jungtį DB. „Sites“ diegimo paketas turi apimti „drizzle/“ migracijas ir žurnalą. 0000 yra pirmoji D1 schema. Toliau pridėkite naujas numeruotas migracijas, nekeiskite pritaikytų failų. Vietinis SQLite failas nekeičiamas.
 
 ## Patikra
@@ -18,4 +18,10 @@ Prieš plečiant prieigą patikrinkite dvi platformos paskyras ir dvi naršykles
 
 ## Maršrutai
 
-Maršrutai naudoja tos pačios erdvės „spaces.raw“ dokumentą ir versijų kontrolę. Neprivalomas „tasks[].systemId“ nurodo „groups[].items[].id“ toje pačioje erdvėje. Ankstesnėms kopijoms ir D1 schemai migracijos nereikia. Prototipo demonstraciniai įrašai į diegiamą paketą neįtraukiami.
+Maršrutai naudoja bendrą erdvės API ir versijų kontrolę. Neprivalomas „tasks[].systemId“ nurodo „groups[].items[].id“ toje pačioje erdvėje. Ankstesnių kopijų formatas palaikomas.
+
+## 0001_projects
+
+Prieš paleidžiant naują Worker pritaikoma papildoma schema. Senos erdvės lieka „spaces.raw“ iki pirmojo išsaugojimo su projektais. Tada viena D1 batch operacija arba vietinė SQLite transakcija išsaugo pradinį JSON ir versiją „project_backup“, įrašo „projects“ bei „tasks“ ir nustato „spaces.separated“. Kiekvieną operaciją riboja savininkas, erdvė ir versija. Projektų ir darbų įrašai yra šių dviejų sąrašų šaltinis, likę nustatymai, sistemos ir straipsniai lieka „spaces.raw“. Sąrašai perrašomi kartu viena transakcija. Skaitymas, sinchronizavimas ir JSON eksportas pateikia sujungtą dokumentą.
+
+Grįžus prie senesnio Worker, šis nematytų atskirtų įrašų. Naudokite su 0001 suderinamą kodą. Atkūrimą pirmiausia bandykite naujoje erdvėje su eksportuota kopija. „project_backup“ yra tik pradinė kopija prieš atskyrimą. Jos atkūrimą izoliuotoje bazėje tikrina tests/projects.test.js. DEMO pavyzdžiai įrašomi tik pasirinkus atitinkamą mygtuką tuščioje projektų skiltyje erdvėje su DEMO priešdėliu. Įrašai nėra išorinių sistemų duomenys.

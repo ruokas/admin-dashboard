@@ -1,3 +1,4 @@
+import { states, href } from './project-model.js';
 import { systemShortcut } from './resources.js';
 import {
   monthGrid,
@@ -15,9 +16,21 @@ function node(parent, tag, text) {
   return el;
 }
 
-export function renderLanes(container, tasks, today, move, edit, systems) {
+export function renderLanes(
+  container,
+  tasks,
+  today,
+  move,
+  edit,
+  systems,
+  projects,
+) {
+  const options =
+    projects?.length || tasks.some((t) => ['blocked', 'idea'].includes(t.stage))
+      ? states
+      : stages;
   let dragged;
-  for (const [key, name] of Object.entries(stages)) {
+  for (const [key, name] of Object.entries(options)) {
     const lane = node(container, 'div');
     lane.className = 'lane';
     const items = tasks.filter((t) => stageOf(t) === key);
@@ -63,10 +76,16 @@ export function renderLanes(container, tasks, today, move, edit, systems) {
       if (late) due.className = 'late';
       if (periods[task.period] && task.period !== 'none' && !task.nextId)
         node(card, 'small', periods[task.period]);
+      const project = projects?.find((p) => p.id === task.projectId);
+      if (project) {
+        const a = node(card, 'a', project.title);
+        a.href = href('darbas', task.id);
+        a.className = 'projectLink';
+      }
       systemShortcut(card, systems?.get(task.systemId));
       const select = node(card, 'select');
       select.setAttribute('aria-label', 'Būsena · ' + task.title);
-      for (const [value, title] of Object.entries(stages))
+      for (const [value, title] of Object.entries(options))
         select.add(new Option(value === 'done' ? '✓ ' + title : title, value));
       select.value = key;
       select.onchange = () => move(task, select.value);

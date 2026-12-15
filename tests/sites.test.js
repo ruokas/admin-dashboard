@@ -8,6 +8,7 @@ test('Sites D1 – paskyrų izoliacija, pervadinimas, versijos ir pakartotinis a
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   db.exec(readFileSync('drizzle/0000_spaces.sql', 'utf8'));
+  db.exec(readFileSync('drizzle/0001_projects.sql', 'utf8'));
   const DB = {
     prepare: (sql) => ({
       bind: (...args) => ({

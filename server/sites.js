@@ -38,6 +38,12 @@ async function api(request, db, path) {
   }
   const result = await spaces(
     {
+      batch: async (statements) =>
+        (
+          await db.batch(
+            statements.map(([sql, ...args]) => db.prepare(sql).bind(...args)),
+          )
+        ).at(-1).meta.changes,
       first: (sql, ...args) =>
         db
           .prepare(sql)

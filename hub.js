@@ -1,3 +1,5 @@
+import { setupProjects } from './projects.js';
+import { href, states } from './project-model.js';
 import { setupRoutes } from './routes.js';
 import { account } from './connection.js';
 import { setupOverview } from './overview.js';
@@ -59,7 +61,7 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
     .join('');
   root.innerHTML = `
   <dialog id="sectionsMenu" aria-label="Meniu"><h2>Meniu</h2>
-  <a href="#overview">${I.home}Apžvalga</a><a href="#board">${I.table}Skydelis</a>
+  <a href="#portfelis">${I.folder}Projektų portfelis</a><a href="#vadovas">${I.chart}Vadovo apžvalga</a><a href="#overview">${I.home}Apžvalga</a><a href="#board">${I.table}Skydelis</a>
   <a href="#calendar">${I.calendar}Kalendorius</a><a href="#kanban">${I.clipboard}Lenta</a>
   <form method="dialog"><button>Uždaryti</button></form></dialog>
   <div class="workspace">
@@ -125,6 +127,7 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
       <label>Terminas<input name="due" type="date" required></label>
       <label>Kartojimas<select name="period">${repeatOptions}</select></label>
       <label>Sistema<select name="system"></select></label>
+      <label id="projectSelect">Projektas<select name="project"></select></label><a class="projectLink" id="openTask">Atverti darbo kortelę →</a>
       <small id="repeatHelp"></small>
       <div><button type="button">Atšaukti</button><button>Išsaugoti</button></div>
     </form>
@@ -163,6 +166,16 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
     $('#editTaskHeading').textContent = existing
       ? 'Redaguoti darbą'
       : 'Naujas darbas';
+    const project = editForm.elements.project;
+    project.replaceChildren(new Option('Be projekto', ''));
+    for (const p of read().projects || [])
+      project.add(new Option(p.title, p.id));
+    project.value = task.projectId || '';
+    $('#projectSelect').hidden = !read().projects?.length;
+    const link = $('#openTask');
+    link.hidden = !existing?.id || !read().projects;
+    link.href = href('darbas', task.id);
+    link.onclick = () => editor.close();
     const system = editForm.elements.system;
     system.replaceChildren(new Option('Be sistemos', ''));
     // Assign missing legacy IDs only when the user confirms the link.
@@ -188,6 +201,8 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
       event.preventDefault();
       if (!taskName.value.trim()) return;
       task.title = taskName.value.trim();
+      if (project.value) task.projectId = project.value;
+      else delete task.projectId;
       if (system.value) {
         const selectedSystem = options.get(system.value);
         if (!selectedSystem.id) selectedSystem.id = system.value;
@@ -282,12 +297,31 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
       requestedEntry = entry;
     },
   });
+  const portfolio = setupProjects({
+    hub: root,
+    read,
+    commit,
+    uid,
+    catalog,
+    toggleTheme,
+    localDay,
+    openSystem: (item) => {
+      selectedItem = item;
+      location.hash = 'systems';
+    },
+    openArticle: (entry) => {
+      requestedEntry = entry;
+      requestedSystem = '';
+      location.hash = 'library';
+    },
+  });
   function save(target) {
     commit();
     if (view === 'board') updateOverview(read().tasks || [], localDay(), false);
     else draw(target);
   }
   function draw(target) {
+    if (view === 'projects') return portfolio.render();
     const today = localDay();
     $('#plannerMessage').textContent = '';
     const query = search.value.trim().toLocaleLowerCase('lt');
@@ -316,7 +350,9 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
     const tasks = all
       .filter((t) =>
         query
-          ? matches(t.title) || matches(systemById.get(t.systemId)?.item.title)
+          ? matches(t.title) ||
+            matches(systemById.get(t.systemId)?.item.title) ||
+            matches(read().projects?.find((p) => p.id === t.projectId)?.title)
           : view === 'tasks' || t.due === today || (!t.done && t.due < today),
       )
       .sort(
@@ -401,7 +437,16 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
     planner.replaceChildren();
     planner.className = lanes ? 'lanes' : '';
     planner.hidden = !lanes && !month;
-    if (lanes) renderLanes(planner, tasks, today, move, editTask, systemById);
+    if (lanes)
+      renderLanes(
+        planner,
+        tasks,
+        today,
+        move,
+        editTask,
+        systemById,
+        read().projects,
+      );
     if (month)
       renderMonth(planner, tasks, selected, today, (day) => {
         selectDay(day);
@@ -479,10 +524,18 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
           if (overdue) element('span', due, 'Vėluoja');
         }
       }
+      if (['blocked', 'idea'].includes(stageOf(task)))
+        due.prepend(states[stageOf(task)] + ' · ');
       if (stageOf(task) === 'doing')
         due.prepend(due.textContent ? 'Vykdoma · ' : 'Vykdoma');
       if (periods[task.period] && task.period !== 'none' && !task.nextId)
         due.append((due.textContent ? ' · ' : '') + periods[task.period]);
+      const project = read().projects?.find((p) => p.id === task.projectId);
+      if (project && !month) {
+        const a = element('a', due, ' · ' + project.title);
+        a.href = href('darbas', task.id);
+        a.className = 'projectLink';
+      }
       due.hidden = !due.textContent;
       if (overdue) due.className = 'late';
       if (month && !due.hidden) title.append(due);
@@ -686,6 +739,8 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
     const hash = location.hash.slice(1);
     layout = ['kanban', 'calendar'].includes(hash) ? hash : 'tasks';
     view = layout !== 'tasks' ? 'tasks' : views.has(hash) ? hash : 'routes';
+    if (/^(portfelis|vadovas|projektas|darbas)(\/|$)/.test(hash))
+      view = 'projects';
     quick.setAttribute('aria-expanded', 'false');
     if (layout === 'calendar') {
       const day = history.state?.edDay;
@@ -695,7 +750,9 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
     } else date.value = localDay();
     const board = view === 'board';
     syncThemeIcon();
+    if (view !== 'projects') portfolio.activate(false);
     routes.activate(view === 'routes');
+    if (view === 'projects') portfolio.activate(true);
     document.body.classList.toggle('board-mode', board);
     menu.close();
     if (board) {

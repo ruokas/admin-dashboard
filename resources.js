@@ -1,4 +1,5 @@
 import { stageOf, stages, nextDue } from './planner.js';
+import { states } from './project-model.js';
 import { I } from './icons.js';
 
 export function workload(tasks, today) {
@@ -10,7 +11,8 @@ export function workload(tasks, today) {
     day = nextDue(day, 'daily');
   }
   for (const task of tasks) {
-    counts[stageOf(task)]++;
+    const key = stageOf(task);
+    counts[key] = (counts[key] ?? 0) + 1;
     if (!task.done && days.has(task.due))
       days.set(task.due, days.get(task.due) + 1);
   }
@@ -49,14 +51,17 @@ export function drawReport(root, tasks, today, openDay) {
       : 'Šioje erdvėje darbų dar nėra',
   );
   const bar = root.querySelector('.splitBar');
-  for (const [key, name] of Object.entries(stages)) {
+  for (const [key, name] of Object.entries(
+    counts.blocked || counts.idea ? states : stages,
+  )) {
     const segment = node(bar, 'span');
     segment.className = key;
-    segment.style.width = (total ? (100 * counts[key]) / total : 0) + '%';
+    segment.style.width =
+      (total ? (100 * (counts[key] || 0)) / total : 0) + '%';
     const row = node(root.querySelector('.legend'), 'div');
     node(row, 'span').className = key;
     node(row, 'span', name);
-    node(row, 'b', counts[key]);
+    node(row, 'b', counts[key] || 0);
   }
   const max = Math.max(1, ...days.values());
   const formatter = new Intl.DateTimeFormat('lt-LT', {
@@ -91,6 +96,7 @@ export function detachSystems(workspace, removed) {
   for (const entry of [
     ...(workspace.tasks || []),
     ...(workspace.articles || []),
+    ...(workspace.projects || []),
   ]) {
     if (ids.has(entry?.systemId)) delete entry.systemId;
   }
@@ -310,6 +316,8 @@ export function setupLibrary(root, read, save, uid) {
       node(footer, 'button', 'Pašalinti').onclick = () => {
         if (!confirm('Pašalinti įrašą „' + entry.title + '“?')) return;
         read().articles = articles.filter((a) => a !== entry);
+        for (const p of read().projects || [])
+          if (p.articleId === entry.id) delete p.articleId;
         save();
       };
     }

@@ -6,6 +6,12 @@ Statinis HTML + ES moduliais paremtas prietaisų skydas, skirtas greitam informa
 
 Privatus „Sites“ variantas naudoja platformos tapatybę ir D1. Viršutinėje juostoje matoma saugykla ir įrašymo būsena. Naudokite tik bandomuosius duomenis. [Diegimas ir patikra](docs/sites.md).
 
+## Projektai ir vadovo apžvalga
+
+Atverkite „Meniu → Projektų portfelis“ arba „Meniu → Vadovo apžvalga“. Projektui pasirinkite sritį, susietą sistemą ir žinių bazės įrašą. Priskirkite esamą darbą arba sukurkite naują. Kortelėje pakeiskite būseną, atsakomybę, terminą ir prioritetą, tuomet spauskite „Išsaugoti pakeitimus“. Komentarai ir kontrolinio sąrašo pakeitimai įrašomi iškart.
+
+Vadovo suvestinė apima priskirtus darbus. Bendra analitika apima ir darbus be projekto. Pašalinus projektą jo darbai išlieka. Atsakomybė yra tekstinė žyma, kuri nesuteikia prieigos ir nesiunčia pranešimų. Istorija rodoma darbo kortelėje nuo projektų modulio naudojimo pradžios. Ji saugoma kartu su darbu, todėl ištrynus darbą jo istorija taip pat pašalinama.
+
 ## Pasirenkamas vietinis serveris
 
 Su Node.js 24 paleiskite `npm start`. Naršyklėje atverkite `http://127.0.0.1:3030` ir susikurkite bandomąją paskyrą. Šis režimas saugo erdves ir jų turinį faile `~/.ed-hub/hub.sqlite`. Sesija trunka iki 8 valandų. Atsijungimas yra darbo erdvių meniu. Nauji duomenys iš kito skirtuko matomi perkrovus. Atvira registracija skirta tik vietiniam bandymui. Nenaudokite šio serverio viešai ar jautriems duomenims. Statinis režimas lieka atskiras. [Perkėlimo į „Sites“ gairės](docs/sites.md).

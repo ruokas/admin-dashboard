@@ -60,6 +60,23 @@ test('Paskyrų darbo erdvės atskirtos, įrašymas tikrina versiją ir sesiją',
     (await (await call(space, 'GET', undefined, other, 'kita')).json()).raw,
     null,
   );
+  const upgraded = JSON.stringify({
+    groups: [],
+    projects: [{ id: 'p', title: 'Projektas', group: 1 }],
+    tasks: [{ id: 't', projectId: 'p', title: 'Bandymas', due: '2026-12-15' }],
+  });
+  assert.equal(
+    (await call(space, 'PUT', { raw: upgraded, revision: 1 }, first)).status,
+    200,
+  );
+  assert.deepEqual(await (await call(space, 'GET', undefined, second)).json(), {
+    raw: upgraded,
+    revision: 2,
+  });
+  assert.equal(
+    (await call(space, 'PUT', { raw: upgraded, revision: 1 }, first)).status,
+    409,
+  );
   await call('logout', 'POST', {}, first);
   assert.equal((await call('account', 'GET', undefined, first)).status, 401);
 });

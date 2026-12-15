@@ -21,7 +21,12 @@ for (const dir of ['', 'styles/', 'styles/components/']) {
 }
 // Produce a single Worker module without bundling Node or the local login server.
 const source =
-  read('server/spaces.js') +
+  read('record-validation.js') +
+  '\n' +
+  read('server/spaces.js').replace(
+    "import { validRecords } from '../record-validation.js';",
+    '',
+  ) +
   '\n' +
   read('server/sites.js').replace("import { spaces } from './spaces.js';", '') +
   '\nexport default worker(' +

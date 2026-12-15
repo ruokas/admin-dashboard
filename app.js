@@ -1,3 +1,5 @@
+import { validRecords } from './record-validation.js';
+import { historyTracker } from './project-model.js';
 import { currentSpace } from './workspaces.js';
 import { detachSystems, systemAddress } from './resources.js';
 import { catalog, startHub } from './hub.js';
@@ -159,6 +161,7 @@ const space = currentSpace();
 if (!space) throw new Error('Darbo erdvė nerasta');
 const workspace = await connectWorkspace(space);
 let state = workspace.initial;
+const taskHistory = historyTracker(state);
 if (!Array.isArray(state.groups)) state.groups = [];
 if (!state.title) state.title = DEFAULT_TITLE;
 if (typeof state.icon !== 'string') state.icon = '';
@@ -1035,6 +1038,7 @@ function syncReminders() {
 
 function persistState() {
   normaliseReminderState();
+  taskHistory.track(state);
   workspace.commit(state);
   syncReminders();
 }
@@ -1090,7 +1094,7 @@ function renderAll() {
   );
 }
 
-function updateUI() {
+function updateUI(persist = true) {
   if (!editing && isMenuOpen()) {
     setMenuOpen(false, { restoreFocus: false });
   }
@@ -1107,7 +1111,7 @@ function updateUI() {
     }
     document.title = state.title || DEFAULT_TITLE;
     updatePageIconPresentation({ preserveTextSelection: false });
-    persistState();
+    if (persist) persistState();
   } else {
     if (!pageTitleEl.textContent.trim()) {
       pageTitleEl.textContent = '';
@@ -1414,7 +1418,14 @@ function importJson(file) {
       if (!data || !Array.isArray(data.groups))
         throw new Error(T.invalidImport);
       if (!confirm('Importas pakeis visus atvertos erdvės darbus ir korteles. Tęsti?')) return;
+      if (state.projects && !('projects' in data)) {
+        data.projects = [];
+        data.tasks ??= [];
+        for (const task of data.tasks) task.id ||= uid();
+      }
+      if ('projects' in data && !validRecords(data)) throw new Error(T.invalidImport);
       state = data;
+      taskHistory.reset(state);
       normaliseReminderState();
       const importedTitle =
         typeof state.title === 'string' ? state.title.trim() : '';
@@ -1849,7 +1860,7 @@ if (searchClearBtn) {
 
 applyTheme();
 applyColor();
-updateUI();
+updateUI(false);
 
 window.addEventListener('error', (e) => {
   console.error('Klaida:', e.message);
@@ -1872,11 +1883,12 @@ const refreshHub = startHub({
 
 workspace.watch?.(
   () => !editing &&
-    !document.querySelector('dialog[open], [draggable=true]:active') &&
+    !document.querySelector('dialog[open], [draggable=true]:active, #projectHub:not([hidden]) [data-dirty]') &&
     !document.querySelector('#newTask input')?.value &&
     !document.activeElement?.matches('textarea, [contenteditable=true], input:not([type=search]):not([type=checkbox])'),
   (next) => {
     state = next;
+    taskHistory.reset(state);
     normaliseReminderState();
     state.title ||= DEFAULT_TITLE;
     state.iconImage = sanitizeIconImage(state.iconImage || '');
