@@ -1,5 +1,5 @@
 import { stageOf, stages, nextDue } from './planner.js';
-import { states } from './project-model.js';
+import { states, href } from './project-model.js';
 import { I } from './icons.js';
 
 export function workload(tasks, today) {
@@ -26,7 +26,7 @@ function node(parent, tag, text) {
   return el;
 }
 
-export function drawReport(root, tasks, today, openDay) {
+export function drawReport(root, tasks, today, openDay, projects = []) {
   const { counts, days } = workload(tasks, today);
   root.innerHTML = `
     <section><h2>${I.chart} Darbų eiga</h2>
@@ -63,6 +63,22 @@ export function drawReport(root, tasks, today, openDay) {
     node(row, 'span', name);
     node(row, 'b', counts[key] || 0);
   }
+  if (projects.length) {
+    const list = node(root, 'section');
+    list.className = 'report-projects';
+    node(list, 'h2', 'Projektų pažanga');
+    for (const p of projects) {
+      const items = tasks.filter((t) => t.projectId === p.id),
+        done = items.filter((t) => t.done).length;
+      const a = node(list, 'a', p.title);
+      a.href = href('projektas', p.id);
+      node(a, 'small', done + ' / ' + items.length);
+      const progress = node(a, 'progress');
+      progress.max = items.length || 1;
+      progress.value = done;
+      progress.setAttribute('aria-label', p.title);
+    }
+  }
   const max = Math.max(1, ...days.values());
   const formatter = new Intl.DateTimeFormat('lt-LT', {
     weekday: 'short',
@@ -70,6 +86,10 @@ export function drawReport(root, tasks, today, openDay) {
   });
   for (const [day, count] of days) {
     const button = node(root.querySelector('.weekBars'), 'button');
+    button.classList.toggle(
+      'has-blocked',
+      tasks.some((t) => t.due === day && stageOf(t) === 'blocked'),
+    );
     button.setAttribute('aria-label', day + ' · aktyvių darbų ' + count);
     node(button, 'b', count);
     const track = node(button, 'span');
@@ -277,6 +297,15 @@ export function setupLibrary(root, read, save, uid) {
           reader.replaceChildren();
           node(reader, 'h2', entry.title);
           content(reader, entry, link);
+          const related = (read().projects || []).filter(
+            (p) => entry.id && p.articleId === entry.id,
+          );
+          if (related.length) {
+            const links = node(reader, 'div');
+            links.className = 'associated';
+            for (const p of related)
+              node(links, 'a', p.title + ' ↗').href = href('projektas', p.id);
+          }
         };
         first ??= button;
         if (entry === current) chosen = button;
@@ -343,59 +372,15 @@ export function systemShortcut(parent, link) {
 }
 
 export function setupDirectory(root) {
-  const map = root.querySelector('#systemMap');
-  const panel = map.querySelector('#connections');
-  const canvas = map.querySelector('canvas');
-  let active;
-  function paint() {
-    if (!active || !canvas.clientWidth) return;
-    const box = canvas.getBoundingClientRect();
-    const scale = Math.min(devicePixelRatio, 4096 / box.height);
-    canvas.width = box.width * scale;
-    canvas.height = box.height * scale;
-    const ctx = canvas.getContext('2d');
-    ctx.scale(scale, scale);
-    const midpoint = (el) => {
-      const b = el.getBoundingClientRect();
-      return b.top + b.height / 2 - box.top;
-    };
-    const start = midpoint(active);
-    const w = box.width;
-    ctx.strokeStyle = getComputedStyle(root).getPropertyValue('--teal').trim();
-    ctx.lineWidth = 5;
-    const branches = panel.querySelectorAll('section');
-    const target = (section) =>
-      midpoint(section.querySelector('button,p') || section);
-    const fork = (target(branches[0]) + target(branches[1])) / 2;
-    for (const branch of branches) {
-      const end = target(branch);
-      ctx.beginPath();
-      ctx.moveTo(0, start);
+  const panel = root.querySelector('#connections');
 
-      const tip = Math.max(0, w - 32);
-      ctx.lineTo(tip * 0.26, start);
-      ctx.quadraticCurveTo(tip * 0.32, start, tip * 0.36, (start + fork) / 2);
-      ctx.lineTo(tip * 0.48, fork);
-      ctx.lineTo(tip * 0.78, end * 0.9 + fork * 0.1);
-      ctx.quadraticCurveTo(tip * 0.82, end, tip * 0.88, end);
-      ctx.lineTo(w - 28, end);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(w - 15, end, 12, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-  }
-  const observer = new ResizeObserver(paint);
-  observer.observe(map);
-  observer.observe(panel);
   function clear() {
-    active = null;
     panel.replaceChildren();
-    canvas.hidden = panel.hidden = true;
+    panel.hidden = true;
   }
-  function show(row, link, tasks, articles, edit, open, today) {
+  function show(link, tasks, articles, edit, open, today, projects = []) {
     clear();
-    active = row;
+
     const id = link.item.id;
     const related = (entry) => id && entry?.systemId === id;
     const jobs = tasks
@@ -405,7 +390,7 @@ export function setupDirectory(root) {
           Number(!!a.done) - Number(!!b.done) || a.due.localeCompare(b.due),
       );
     const notes = Array.isArray(articles) ? articles.filter(related) : [];
-    panel.hidden = canvas.hidden = false;
+    panel.hidden = false;
     const launch = systemShortcut(panel, link);
     launch.textContent = 'Atverti ' + launch.textContent;
     function branch(name, entries, onClick) {
@@ -441,7 +426,15 @@ export function setupDirectory(root) {
     }
     branch('Susieti darbai', jobs, edit);
     branch('Žinių bazė', notes, (entry) => open(id, entry));
-    requestAnimationFrame(paint);
+    const links = projects.filter(related);
+    if (links.length) {
+      const section = node(panel, 'section');
+      node(section, 'small', 'Projektai');
+      for (const p of links) {
+        const a = node(section, 'a', p.title);
+        a.href = href('projektas', p.id);
+      }
+    }
   }
   return { show, clear };
 }

@@ -6,6 +6,12 @@ Statinis HTML + ES moduliais paremtas prietaisų skydas, skirtas greitam informa
 
 Privatus „Sites“ variantas naudoja platformos tapatybę ir D1. Viršutinėje juostoje matoma saugykla ir įrašymo būsena. Naudokite tik bandomuosius duomenis. [Diegimas ir patikra](docs/sites.md).
 
+## „Tušo“ sąsaja
+
+Projektų portfelyje pasirinkite termino ženklą darbo kortelei arba projekto pavadinimą visiems jo darbams. Rodyklės perkelia 10 dienų, iki 580 px pločio – 5 dienas. Kai visi terminai ateityje arba praeityje, pradinis intervalas priderinamas prie artimiausio termino. Mygtukas „Projektų sąrašas“ grąžina grupuotą rodinį. Oranžinė spalva žymi kliūtis arba perspėjimus.
+
+Maršrutuose pasirinkite „Sąsajos“ sistemoms, susijusiems darbams, dokumentams ir projektams peržiūrėti. „Dienos darbai“ rodo ankstesnę interaktyvią schemą. Visos skiltys pasiekiamos per meniu. Būsenos filtras darbų sąraše nekeičia bendros analitikos. Joje rodoma visos erdvės eiga ir atskirų projektų pažanga.
+
 ## Projektai ir vadovo apžvalga
 
 Atverkite „Meniu → Projektų portfelis“ arba „Meniu → Vadovo apžvalga“. Projektui pasirinkite sritį, susietą sistemą ir žinių bazės įrašą. Priskirkite esamą darbą arba sukurkite naują. Kortelėje pakeiskite būseną, atsakomybę, terminą ir prioritetą, tuomet spauskite „Išsaugoti pakeitimus“. Komentarai ir kontrolinio sąrašo pakeitimai įrašomi iškart.

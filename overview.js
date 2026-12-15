@@ -12,7 +12,9 @@ export function preferences(value) {
     : [];
   return {
     stats: value?.stats !== false,
-    visible: valid.length ? [...new Set(valid)] : ['day', 'directory'],
+    visible: valid.length
+      ? [...new Set(valid)]
+      : ['day', 'directory', 'library'],
   };
 }
 

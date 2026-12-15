@@ -1,3 +1,4 @@
+import { schedule, drawTimeline } from './timeline.js';
 import {
   groups,
   states,
@@ -62,12 +63,27 @@ export function setupProjects({
   const $ = (s) => root.querySelector(s),
     saved = hub.querySelector('#saveState'),
     picker = hub.querySelector('#spacePicker');
-  root.innerHTML = `<header><nav><a href="#portfelis">Projektų portfelis</a><a href="#vadovas">Vadovo apžvalga</a></nav><div class="tools flex"><button aria-label="Keisti temą" id="projectTheme">☼</button></div></header>
+  root.innerHTML = `<header><div class="tools flex"><button aria-label="Keisti temą" id="projectTheme">☼</button><button id="inkMenu">Meniu</button></div></header><dialog id="inkSections" aria-label="Meniu"></dialog>
 <main id="projectView" tabindex="-1"></main><footer><span class="small"></span><div class="flex wrap"><a href="#routes">Maršrutai</a><a href="#tasks">Darbai</a><a href="#kanban">Lenta</a><a href="#library">Žinių bazė</a></div></footer>
 <dialog aria-labelledby="projectHeading"></dialog><div role="status" id="projectMessage"></div>`;
-  $('header').prepend(hub.querySelector('.brand').cloneNode(true));
+  $('header').prepend(
+    hub.querySelector('.brand').cloneNode(true),
+    hub.querySelector('nav').cloneNode(true),
+  );
   const view = $('main'),
-    dialog = $('dialog');
+    dialog = $('dialog:not(#inkSections)');
+  const sections = $('#inkSections');
+  sections.innerHTML = hub.querySelector('#sectionsMenu').innerHTML;
+  $('#inkMenu').onclick = () => sections.showModal();
+  sections.onclick = (e) => {
+    if (e.target.closest('a')) sections.close();
+  };
+  const compact = matchMedia('(max-width:580px)');
+  let start,
+    timeline = true;
+  compact.onchange = () => {
+    if ($('.map') && timeline) list();
+  };
   let filter = 'Visi',
     query = '',
     chosen,
@@ -99,10 +115,9 @@ export function setupProjects({
   }
   const demo = () => /^DEMO( |$)/i.test(picker.textContent.trim());
   function portfolio() {
-    const ts = tasks().filter((t) => project(t));
-    view.innerHTML = `<div class="k">${esc(picker.textContent)} · ${new Date().toLocaleDateString('lt-LT', { month: 'long', day: 'numeric' })}</div><div class="flex between"><h1>Projektų portfelis</h1><button class="primary" data-action="create">＋ Naujas projektas</button></div>
-<p>Projektų ${projects().length} &nbsp; · &nbsp; Atlikta ${count(ts, 'done')} iš ${ts.length} darbų &nbsp; · &nbsp; Kliūčių ${count(ts, 'blocked')}</p>
-<div class="flex wrap between bar"><div class="flex wrap">${filters('filter', ['Visi', 'Su kliūtimis', 'Be kliūčių'], filter)}</div><div class="search"><input type="search" aria-label="Projektų paieška" placeholder="Projektas arba sistema" value="${esc(query)}"></div></div><div class="map"></div>`;
+    view.innerHTML = `<div class="k">${esc(picker.textContent)} · ${new Date().toLocaleDateString('lt-LT', { month: 'long', day: 'numeric' })}</div><div class="flex between"><h1>${timeline ? 'Darbų terminai' : 'Projektų portfelis'}</h1><button class="primary" data-action="create">＋ Naujas projektas</button></div>
+<p id="inkTotals"></p>
+<div class="flex wrap between bar"><div class="flex wrap">${filters('filter', ['Visi', 'Su kliūtimis', 'Be kliūčių'], filter)}</div><button data-action="layout">${timeline ? 'Projektų sąrašas' : 'Laiko juosta'}</button><div class="search"><input type="search" aria-label="Projektų paieška" placeholder="Projektas arba sistema" value="${esc(query)}"></div></div><div class="map"></div>`;
     $('.search input').oninput = (e) => {
       query = e.target.value;
       list();
@@ -110,24 +125,44 @@ export function setupProjects({
     list();
   }
   function list() {
+    const visible = projects().filter((p) => {
+      const n = count(of(p), 'blocked');
+      return (
+        !(
+          (filter === 'Su kliūtimis' && !n) ||
+          (filter === 'Be kliūčių' && n)
+        ) &&
+        [p.title, system(p.systemId)?.title, p.source, groups[p.group]]
+          .join(' ')
+          .toLocaleLowerCase('lt')
+          .includes(query.trim().toLocaleLowerCase('lt'))
+      );
+    });
+    const ts = visible.flatMap(of);
+    $('#inkTotals').innerHTML =
+      `Projektų ${visible.length} &nbsp; · &nbsp; Atlikta ${count(ts, 'done')} iš ${ts.length} darbų &nbsp; · &nbsp; <span class="hot">Kliūčių ${count(ts, 'blocked')}</span>`;
+    if (timeline && visible.length) {
+      const today = localDay();
+      drawTimeline(
+        $('.map'),
+        schedule(visible, ts, today, start, compact.matches ? 5 : 10),
+        (day) => {
+          start = day;
+          list();
+        },
+        today,
+      );
+      return;
+    }
     $('.map').innerHTML =
       groups
         .map((group, g) =>
-          projects()
+          visible
             .filter((p) => p.group === g)
             .map((p) => {
               const ts = of(p),
                 n = count(ts, 'blocked'),
                 sys = system(p.systemId)?.title || p.source || '';
-              if (
-                (filter === 'Su kliūtimis' && !n) ||
-                (filter === 'Be kliūčių' && n) ||
-                ![p.title, sys, p.source, group]
-                  .join(' ')
-                  .toLocaleLowerCase('lt')
-                  .includes(query.trim().toLocaleLowerCase('lt'))
-              )
-                return '';
               return `<a class="project" data-group="${g}" ${tint(p)} href="${esc(href('projektas', p.id))}"><span class="route">${group}</span><span class="name"><strong>${esc(p.title)}</strong><small>${esc(p.source || sys)}</small></span><span class="progress">${tracks(ts)}<small>Atlikta ${count(ts, 'done')} iš ${ts.length}</small></span><span class="state ${n ? 'hot' : 'color'}">${n ? 'Kliūčių ' + n : !ts.length ? 'Be darbų' : count(ts, 'done') === ts.length ? 'Atlikta' : 'Be kliūčių'}</span>${arrow}</a>`;
             })
             .join(''),
@@ -139,7 +174,7 @@ export function setupProjects({
     draw();
   }
   function draw() {
-    if (root.hidden) return;
+    if (root.hidden || timeline) return;
     let map = $('.map');
     if (!map) return;
     map.querySelector('svg')?.remove();
@@ -276,7 +311,7 @@ export function setupProjects({
   function card(t) {
     const p = project(t);
     view.innerHTML = `<div class="flex crumb"><a href="#portfelis">Portfelis</a> / ${p ? go('projektas', p) : '<a href="#tasks">Darbai</a>'} / <a href="#vadovas">Vadovo apžvalga</a></div>
-<div class="k">Darbas · ${esc(t.id.slice(0, 8))}</div><h1>${esc(t.title)}</h1><div class="split task"><section><p>${esc(t.description)}</p><h2 class="space">Kontrolinis sąrašas</h2><div id="checks"></div>
+<div class="k">Darbas · ${esc(t.id.slice(0, 8))}</div><h1>${esc(t.title)}</h1><div class="split task"><section>${t.question ? '<h2>' + esc(t.question) + '</h2>' : ''}<p>${esc(t.description)}</p><h2 class="space">Kontrolinis sąrašas</h2><div id="checks"></div>
 <form id="addCheck" class="flex"><input aria-label="Naujas punktas" maxlength="160" placeholder="Naujas punktas" required><button class="color">Pridėti</button></form>
 <h2 class="space">Aptarimas</h2><form id="comment"><textarea placeholder="Komentaras arba sprendimas" required maxlength="1200" aria-label="Komentaras"></textarea><button class="color">Pridėti komentarą ↗</button></form><div id="comments"></div>
 <h2 class="space">Pakeitimų istorija</h2><div id="history"></div></section>
@@ -460,7 +495,8 @@ ${select('projectId', 'Projektas', [['', 'Be projekto'], ...projects().map((o) =
     if (!b) return;
     const d = b.dataset,
       p = current;
-    if (d.filter) filter = d.filter;
+    if (d.action === 'layout') timeline = !timeline;
+    else if (d.filter) filter = d.filter;
     else if (d.tab) tab = d.tab;
     else if (d.mode) mode = d.mode;
     else if (d.pick) chosen = d.pick;
@@ -506,6 +542,7 @@ ${select('projectId', 'Projektas', [['', 'Be projekto'], ...projects().map((o) =
       if (active) {
         $('.tools').prepend(saved);
       } else if (!root.hidden) {
+        sections.close();
         dialog.close();
         picker.after(saved);
         view.replaceChildren();

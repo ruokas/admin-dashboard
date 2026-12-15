@@ -1,3 +1,4 @@
+import { href } from './project-model.js';
 import { I } from './icons.js';
 import { transition, stageOf } from './planner.js';
 
@@ -10,6 +11,7 @@ export function setupRoutes({
   edit,
   toggleTheme,
   calendar,
+  showSystem,
   library,
   searchIcon,
 }) {
@@ -26,10 +28,10 @@ export function setupRoutes({
     links = [],
     all = [];
   root.innerHTML = `
- <canvas id="grid" aria-hidden="true"></canvas>
+
  <div class="mast"><label class="find"><input type="search" aria-label="Ieškoti darbų, sistemų ir žinių" placeholder="Ieškoti darbų, sistemų ir žinių…"><kbd>Ctrl K</kbd></label><button id="menu" aria-label="Meniu" aria-haspopup="dialog">${I.more}</button></div>
  <div class="intro"><h1>Darbų maršrutai</h1><time></time></div>
- <div id="map"><canvas aria-hidden="true"></canvas><button id="today" title="Atverti kalendorių">Šiandien</button><div id="rows"></div></div>
+ <div class="routeSwitch"><button id="linked">Sąsajos</button><button id="daily">Dienos darbai</button></div><div id="journeys"></div><div id="map"><canvas aria-hidden="true"></canvas><button id="today" title="Atverti kalendorių">Šiandien</button><div id="rows"></div></div>
  <div id="pages" hidden><button id="prev">Ankstesni</button><span></span><button id="next">Kiti</button></div><div class="tools"><a data-view="tasks">${I.clipboard}Visi darbai</a><button class="primary" id="create">${I.plus}Naujas darbas</button><a data-view="library">${I.book}Žinių bazė</a><a data-view="systems">${I.globe}Sistemos</a></div>
  <dialog id="choices"><h2>Meniu</h2><a data-view="portfelis">Projektų portfelis</a><a data-view="vadovas">Vadovo apžvalga</a><a data-view="overview">Apžvalga</a><a data-view="calendar">Kalendorius</a><a data-view="kanban">Lenta</a><a data-view="analytics">Analitika</a><a data-view="board">Skydelis</a><button id="theme">Keisti temą</button><button id="notices">Pranešimai</button><form method="dialog"><button>Uždaryti</button></form></dialog>
 <div id="notice" role="status" hidden></div>`;
@@ -104,6 +106,75 @@ export function setupRoutes({
     draw();
   };
   const rows = $('#rows');
+  let daily = false;
+  $('#linked').onclick = () => {
+    daily = false;
+    draw();
+  };
+  $('#daily').onclick = () => {
+    daily = true;
+    draw();
+  };
+  function journeys() {
+    const grid = $('#journeys');
+    grid.replaceChildren();
+    const add = (parent, tag, text) => {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      parent.append(el);
+      return el;
+    };
+    const headings = [
+      'Sistema',
+      'Artimiausias darbas',
+      'Žinių bazė',
+      'Projektas',
+    ];
+    for (const h of headings) add(grid, 'small', h);
+    for (const { item } of links) {
+      if (!item.id) continue;
+      const related = (x) => x?.systemId === item.id;
+      const sys = add(grid, 'button', item.title);
+      sys.onclick = () => showSystem(item);
+      const t = all
+        .filter((t) => related(t) && !t.done)
+        .sort((a, b) => a.due.localeCompare(b.due))[0];
+      const cell = add(grid, 'div', '');
+      if (t) {
+        const b = add(cell, 'button', t.title);
+        b.onclick = () => edit(t);
+        add(b, 'small', t.due).classList.toggle(
+          'late',
+          t.due < day() || t.stage === 'blocked',
+        );
+      } else cell.textContent = 'Nėra aktyvių darbų';
+      const docs = add(grid, 'div', '');
+      for (const article of (read().articles || []).filter(related)) {
+        const a = add(docs, 'a', article.title);
+        a.href = '#library';
+        a.onclick = () => library(article);
+      }
+      const projects = add(grid, 'div', '');
+      for (const p of (read().projects || []).filter(related)) {
+        add(projects, 'a', p.title).href = href('projektas', p.id);
+      }
+      for (const [el, label] of [
+        [docs, 'Žinių bazė'],
+        [projects, 'Projektas'],
+      ]) {
+        el.dataset.label = label;
+        if (!el.children.length) el.append('—');
+      }
+    }
+    const other = (read().projects || []).filter(
+      (p) => !systems.has(p.systemId),
+    );
+    if (other.length) {
+      const foot = add(grid, 'footer', 'Kiti projektai');
+      for (const p of other)
+        add(foot, 'a', p.title).href = href('projektas', p.id);
+    }
+  }
   function draw(target) {
     const today = day();
     const date = new Date().toLocaleDateString('lt-LT', {
@@ -113,6 +184,20 @@ export function setupRoutes({
     });
     $('#routes time').textContent = date[0].toUpperCase() + date.slice(1);
     const q = search.value.trim().toLocaleLowerCase('lt');
+    if (target) daily = true;
+    const available = systems.size > 0;
+    const connected = !daily && !q && available;
+    $('.routeSwitch').hidden = !!q || !available;
+    $('#linked').setAttribute('aria-pressed', String(connected));
+    $('#daily').setAttribute('aria-pressed', String(!connected));
+    $('#map').hidden = connected;
+    $('#journeys').hidden = !connected;
+    if (connected) {
+      $('#pages').hidden = true;
+      $('#today').hidden = true;
+      journeys();
+      return;
+    }
     const match = (t) =>
       String(t || '')
         .toLocaleLowerCase('lt')
@@ -310,10 +395,6 @@ export function setupRoutes({
   }
   function refresh() {
     if (root.hidden) return;
-    const { c, w, h } = surface($('#grid'));
-    c.fillStyle = root.classList.contains('light') ? '#c2d4dc' : '#364456';
-    for (let i = 20; i < w; i += 36)
-      for (let j = 17; j < h; j += 36) c.fillRect(i, j, 1.4, 1.4);
     paint();
   }
   const observer = new ResizeObserver(refresh);

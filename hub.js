@@ -25,6 +25,10 @@ export const brandControls = `<a class="brand" href="#routes"><svg width="36" he
 export const searchIcon = `<svg class="icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>`;
 
 const views = new Map([
+  ['portfelis', ['Projektų portfelis', I.folder]],
+  ['kanban', ['Darbų lenta', I.table]],
+  ['calendar', ['Kalendorius', I.calendar]],
+  ['vadovas', ['Vadovo apžvalga', I.chart]],
   ['routes', ['Maršrutai', I.map]],
   ['overview', ['Apžvalga', I.home]],
   ['tasks', ['Darbai', I.clipboard]],
@@ -63,7 +67,7 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
   <dialog id="sectionsMenu" aria-label="Meniu"><h2>Meniu</h2>
   <a href="#portfelis">${I.folder}Projektų portfelis</a><a href="#vadovas">${I.chart}Vadovo apžvalga</a><a href="#overview">${I.home}Apžvalga</a><a href="#board">${I.table}Skydelis</a>
   <a href="#calendar">${I.calendar}Kalendorius</a><a href="#kanban">${I.clipboard}Lenta</a>
-  <form method="dialog"><button>Uždaryti</button></form></dialog>
+  <a href="#routes">Maršrutai</a><a href="#tasks">Darbai</a><a href="#systems">Sistemos</a><a href="#library">Žinių bazė</a><a href="#analytics">Analitika</a><form method="dialog"><button>Uždaryti</button></form></dialog>
   <div class="workspace">
     <div class="bar">
       ${brandControls}
@@ -88,7 +92,7 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
             <div><button id="quick" aria-expanded="false" aria-controls="newTask" aria-label="Greitas įvedimas" title="Greitas įvedimas">${I.plus}<span>Greitas įvedimas</span></button><button id="ics" aria-label="Eksportuoti .ics" title="Eksportuoti visus aktyvius darbus kaip visos dienos įvykius">${I.calendar}<span>Eksportuoti </span>.ics</button></div>
           </div>
           <div id="planner"></div>
-          <div id="agenda"><h3 hidden></h3><div id="tasksList"></div></div>
+          <div id="statusFilters" hidden></div><div id="agenda"><h3 hidden></h3><div id="tasksList"></div></div>
           <form id="newTask">
             <input required maxlength="160" aria-label="Naujas darbas" placeholder="Įrašykite naują darbą…">
             <input type="date" required aria-label="Terminas">
@@ -100,7 +104,7 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
         <section id="directory">
           <h2>${I.globe} Sistemos <a href="#systems">Visos sistemos →</a></h2>
           <button id="importSystems">${I.table} Importuoti iš skaičiuoklės</button>
-          <div id="systemMap"><div id="linksList"></div><div class="branches" aria-hidden="true"><canvas hidden></canvas></div><div id="connections" hidden></div></div>
+          <div id="systemMap"><div id="linksList"></div><div id="connections" hidden></div></div>
           <button id="addSystem">${I.plus} Pridėti sistemą</button>
         </section>
         <section id="library">
@@ -132,7 +136,7 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
       <div><button type="button">Atšaukti</button><button>Išsaugoti</button></div>
     </form>
   </dialog>
-  <nav aria-label="Pagrindinės skiltys">${['routes', 'tasks', 'systems', 'library', 'analytics'].map((key) => '<a href="#' + key + '">' + views.get(key)[1] + views.get(key)[0] + '</a>').join('')}</nav>`;
+  <nav aria-label="Pagrindinės skiltys">${['portfelis', 'tasks', 'kanban', 'calendar', 'vadovas'].map((key) => '<a href="#' + key + '">' + views.get(key)[1] + views.get(key)[0] + '</a>').join('')}</nav>`;
   const $ = (sel) => root.querySelector(sel);
   const search = $('input[type=search]');
   const boardSearch = document.querySelector('.page-header .search');
@@ -244,7 +248,8 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
   date.value = localDay();
   let view;
   let requestedSystem;
-  let layout = 'tasks';
+  let layout = 'tasks',
+    statusFilter = '';
   let selected = localDay();
   function selectDay(day) {
     selected = day;
@@ -288,6 +293,10 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
     edit: editTask,
     toggleTheme,
     searchIcon,
+    showSystem: (item) => {
+      selectedItem = item;
+      location.hash = 'systems';
+    },
     calendar: () => {
       selectDay(localDay());
       location.hash = 'calendar';
@@ -315,6 +324,40 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
       location.hash = 'library';
     },
   });
+  function boardSummary() {
+    const summary = document.getElementById('boardSummary');
+    summary.replaceChildren();
+    const active = (read().tasks || [])
+      .filter((t) => t?.id && !t.done && typeof t.due === 'string')
+      .sort((a, b) => a.due.localeCompare(b.due));
+    const docs = (read().articles || []).filter((a) => a?.title);
+    for (const [heading, items] of [
+      ['Artėja terminai', active],
+      ['Sprendimai', active.filter((t) => stageOf(t) === 'blocked')],
+      ['Dokumentai', docs],
+    ]) {
+      if (!items.length) continue;
+      const section = element('section', summary);
+      element('h2', section, heading);
+      for (const item of items.slice(0, 3)) {
+        const a = element('a', section, item.title);
+        if (items === docs) {
+          a.href = '#library';
+          a.onclick = () => {
+            requestedEntry = item;
+            requestedSystem = '';
+          };
+        } else {
+          a.href = href('darbas', item.id);
+          const due = element('small', a, item.due);
+          due.classList.toggle(
+            'late',
+            item.due < localDay() || stageOf(item) === 'blocked',
+          );
+        }
+      }
+    }
+  }
   function save(target) {
     commit();
     if (view === 'board') updateOverview(read().tasks || [], localDay(), false);
@@ -371,7 +414,9 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
         matches([group.name, item.title, item.note, item.url].join(' ')),
       )
       .sort((a, b) => Number(!!b.item.pinned) - Number(!!a.item.pinned));
-    $('h1').textContent = query ? 'Paieškos rezultatai' : views.get(view)[0];
+    $('h1').textContent = query
+      ? 'Paieškos rezultatai'
+      : views.get(view === 'tasks' ? layout : view)[0];
     $('time').textContent = new Date().toLocaleDateString('lt-LT', {
       dateStyle: 'full',
     });
@@ -382,10 +427,16 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
     $('#report').hidden = !reporting;
     $('#contentPanels').hidden = reporting;
     if (reporting) {
-      drawReport($('#report'), all, today, (day) => {
-        selectDay(day);
-        location.hash = 'calendar';
-      });
+      drawReport(
+        $('#report'),
+        all,
+        today,
+        (day) => {
+          selectDay(day);
+          location.hash = 'calendar';
+        },
+        read().projects,
+      );
     }
     $('#library').hidden = !query && view !== 'library';
     $('#day').hidden = !query && !['tasks', 'overview'].includes(view);
@@ -452,7 +503,31 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
         selectDay(day);
         draw();
       });
-    const visible = month ? tasks.filter((t) => t.due === selected) : tasks;
+    const filters = $('#statusFilters');
+    filters.hidden = section !== 'tasks';
+    filters.replaceChildren();
+    if (!filters.hidden) {
+      for (const [key, name] of Object.entries({ '': 'Visi', ...states })) {
+        const n = key
+          ? tasks.filter((t) => stageOf(t) === key).length
+          : tasks.length;
+        if (!n && key && key !== statusFilter) continue;
+        const button = element('button', filters, name + ' · ' + n);
+        button.setAttribute('aria-pressed', String(key === statusFilter));
+        button.onclick = () => {
+          statusFilter = key;
+          draw();
+          filters
+            .querySelector('[aria-pressed=true]')
+            ?.focus({ preventScroll: true });
+        };
+      }
+    }
+    const visible = month
+      ? tasks.filter((t) => t.due === selected)
+      : !filters.hidden && statusFilter
+        ? tasks.filter((t) => stageOf(t) === statusFilter)
+        : tasks;
     const heading = $('#agenda h3');
     heading.hidden = !month;
     if (month) {
@@ -484,7 +559,9 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
           : view === 'tasks'
             ? month
               ? 'Šią dieną darbų nėra.'
-              : 'Darbų dar nėra.'
+              : statusFilter
+                ? 'Šios būsenos darbų nėra.'
+                : 'Darbų dar nėra.'
             : 'Šiandien suplanuotų darbų nėra.',
       );
     let normal = 0;
@@ -599,13 +676,13 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
           for (const btn of directory.querySelectorAll('.systemName'))
             btn.setAttribute('aria-pressed', String(btn === select));
           map.show(
-            row,
             { item, url },
             all,
             read().articles,
             editTask,
             openArticle,
             today,
+            read().projects,
           );
         };
         link.replaceChildren();
@@ -615,13 +692,13 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
         row.prepend(select);
         if (item === selectedItem)
           map.show(
-            row,
             { item, url },
             all,
             read().articles,
             editTask,
             openArticle,
             today,
+            read().projects,
           );
       }
       if (!browsing && item.id && related.has(item.id)) {
@@ -737,6 +814,7 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
   };
   function route() {
     const hash = location.hash.slice(1);
+    statusFilter = '';
     layout = ['kanban', 'calendar'].includes(hash) ? hash : 'tasks';
     view = layout !== 'tasks' ? 'tasks' : views.has(hash) ? hash : 'routes';
     if (/^(portfelis|vadovas|projektas|darbas)(\/|$)/.test(hash))
@@ -765,7 +843,8 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
     window.scrollTo(0, 0);
     search.value = '';
     for (const a of root.querySelectorAll('nav a')) {
-      if (a.hash === '#' + view) a.setAttribute('aria-current', 'page');
+      if (a.hash === '#' + (view === 'tasks' ? layout : view))
+        a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     }
     if (board) {
@@ -775,6 +854,7 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
         false,
       );
       showBoard();
+      boardSummary();
       return;
     }
     draw();
@@ -831,5 +911,6 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
         (link) => link.item.id === selectedItem.id,
       )?.item;
     if (view !== 'board') draw();
+    else boardSummary();
   };
 }

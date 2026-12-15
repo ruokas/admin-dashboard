@@ -33,6 +33,7 @@ export function renderLanes(
   for (const [key, name] of Object.entries(options)) {
     const lane = node(container, 'div');
     lane.className = 'lane';
+    lane.dataset.stage = key;
     const items = tasks.filter((t) => stageOf(t) === key);
     const heading = node(lane, 'h3', name);
     node(heading, 'small', items.length);
@@ -138,6 +139,10 @@ export function renderMonth(container, tasks, selected, today, select) {
       day + ' · darbų ' + items.length + ' · nebaigta ' + pending,
     );
     if (items.length) {
+      btn.classList.toggle(
+        'has-blocked',
+        items.some((t) => stageOf(t) === 'blocked'),
+      );
       const count = node(btn, 'b', pending || '✓');
       if (pending && day < today) count.className = 'late';
       btn.title = items.map((t) => t.title).join('\n');
