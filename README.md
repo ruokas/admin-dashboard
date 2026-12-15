@@ -16,6 +16,12 @@ Pagrindinis vaizdas rodo po tris šiandienos ir vėluojančius nebaigtus darbus.
 
 Pasirinkite „Sistemos“ ir pridėkite nuorodą. Kurdami darbą arba paspaudę jo pavadinimą, pasirinkite sistemą. Mygtukas linijos gale atveria nuorodą kitame skirtuke. Apskritimas žymi atlikimą. Pasikartojantis darbas išsaugo ryšį su sistema. Pašalinus nuorodą, darbas išlieka.
 
+## ED Hub skiltys
+
+Apatinė juosta sujungia maršrutus, darbus (#tasks), sistemas (#systems), žinių bazę (#library) ir analitiką (#analytics). Meniu pasieksite skydelį (#board) ir apžvalgą. Darbų sąrašas, lenta (#kanban) ir kalendorius (#calendar) rodo tuos pačius darbus. Analitikoje pasirinkus dieną atveriamas jos kalendorius. Kuriant darbą iš kalendoriaus siūloma pasirinkta data.
+
+Sistemų sąraše paspaudę pavadinimą matysite susijusius darbus ir žinių bazės įrašus. Rodyklė atveria pačią sistemą. Žinių bazėje pasirinkite įrašą, kad atvertumėte jo turinį ir redagavimo veiksmus. Skydelyje išlieka individualus kortelių išdėstymas ir nuorodų paieška.
+
 ## ED Hub ir darbo erdvės
 
 - **Apžvalga** rodo šiandienos bei vėluojančius darbus ir iki penkių sistemų. Žvaigždute prisegtos nuorodos rodomos pirmiausia. Paiešką atveria `Ctrl+K` arba `/`.

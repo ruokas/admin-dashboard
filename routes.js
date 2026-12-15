@@ -331,7 +331,7 @@ export function setupRoutes({
       } else {
         menu.close();
         hub.querySelector('.brand').after(picker);
-        hub.querySelector('.bar').prepend(saved);
+        picker.after(saved);
       }
     },
     update(tasks, catalog, target) {

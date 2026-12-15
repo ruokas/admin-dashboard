@@ -1,3 +1,4 @@
+import { systemShortcut } from './resources.js';
 import {
   monthGrid,
   shiftMonth,
@@ -14,7 +15,7 @@ function node(parent, tag, text) {
   return el;
 }
 
-export function renderLanes(container, tasks, today, move, edit) {
+export function renderLanes(container, tasks, today, move, edit, systems) {
   let dragged;
   for (const [key, name] of Object.entries(stages)) {
     const lane = node(container, 'div');
@@ -37,6 +38,7 @@ export function renderLanes(container, tasks, today, move, edit) {
     for (const task of items) {
       const card = node(lane, 'article');
       card.draggable = true;
+      if (key === 'done') card.dataset.color = 'violet';
       card.ondragstart = (e) => {
         dragged = task;
         e.dataTransfer.effectAllowed = 'move';
@@ -48,12 +50,20 @@ export function renderLanes(container, tasks, today, move, edit) {
           .querySelectorAll('.over')
           .forEach((l) => l.classList.remove('over'));
       };
+      const grip = node(card, 'span');
+      grip.className = 'grip';
+      grip.title = 'Vilkite į kitą stulpelį';
       node(card, 'button', task.title).onclick = () => edit(task);
       const late = !task.done && task.due < today;
-      const due = node(card, 'small', (late ? 'Vėluoja · ' : '') + task.due);
+      const due = node(
+        card,
+        'small',
+        task.due === today ? 'Šiandien' : (late ? 'Vėluoja · ' : '') + task.due,
+      );
       if (late) due.className = 'late';
       if (periods[task.period] && task.period !== 'none' && !task.nextId)
         node(card, 'small', periods[task.period]);
+      systemShortcut(card, systems?.get(task.systemId));
       const select = node(card, 'select');
       select.setAttribute('aria-label', 'Būsena · ' + task.title);
       for (const [value, title] of Object.entries(stages))
@@ -112,7 +122,6 @@ export function renderMonth(container, tasks, selected, today, select) {
     }
     btn.onclick = () => select(day);
   }
-  node(container, 'h3', selected + ' · Dienos darbai');
 }
 
 export function downloadCalendar(tasks, space) {

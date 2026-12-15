@@ -29,10 +29,10 @@ export function drawReport(root, tasks, today, openDay) {
   root.innerHTML = `
     <section><h2>${I.chart} Darbų eiga</h2>
       <div class="completion"></div><div class="splitBar"></div><div class="legend"></div>
-      <a href="#kanban">Atverti darbų lentą →</a>
+
     </section>
     <section><h2>${I.calendar} Artimiausios 7 dienos</h2>
-      <small>Aktyvūs darbai pagal terminą</small><div class="weekBars"></div>
+      <small class="late">Vėluoja · ${tasks.filter((t) => !t.done && t.due < today).length}</small><div class="weekBars"></div>
     </section>`;
   const total = tasks.length;
   const summary = root.querySelector('.completion');
@@ -71,6 +71,10 @@ export function drawReport(root, tasks, today, openDay) {
     node(track, 'span').style.height = (100 * count) / max + '%';
     node(button, 'small', formatter.format(new Date(day + 'T00:00:00Z')));
     node(button, 'span', day.slice(8));
+    if (day === today) {
+      button.setAttribute('aria-current', 'date');
+      node(button, 'small', 'Šiandien');
+    }
     button.onclick = () => openDay(day);
   }
 }
@@ -161,6 +165,7 @@ export function setupLibrary(root, read, save, uid) {
   editor.querySelector('button').onclick = () => editor.close();
   const filter = root.querySelector('#libraryFilter');
   let links = [];
+  let current;
   function edit(entry) {
     heading.value = entry?.title || '';
     body.value = entry?.text || '';
@@ -181,10 +186,13 @@ export function setupLibrary(root, read, save, uid) {
         text: body.value.trim(),
         systemId: system.value,
       };
-      if (entry) Object.assign(entry, data);
-      else {
+      if (entry) {
+        Object.assign(entry, data);
+        current = entry;
+      } else {
         if (!Array.isArray(read().articles)) read().articles = [];
-        read().articles.unshift({ id: uid(), ...data });
+        current = { id: uid(), ...data };
+        read().articles.unshift(current);
       }
       editor.close();
       filter.value = data.systemId;
@@ -198,6 +206,8 @@ export function setupLibrary(root, read, save, uid) {
     matches,
     searching,
     selected = filter.value,
+    reading = false,
+    requested,
   ) {
     links = catalog;
     filter.hidden = searching || !links.length;
@@ -214,6 +224,11 @@ export function setupLibrary(root, read, save, uid) {
     const list = root.querySelector('#articles');
     list.replaceChildren();
     const articles = Array.isArray(read().articles) ? read().articles : [];
+    const index = reading ? node(list, 'div') : null;
+    if (index) index.className = 'articleIndex';
+    const reader = reading ? node(list, 'article') : null;
+    let first, chosen;
+    if (requested) current = requested;
     for (const entry of articles) {
       if (!entry || typeof entry.text !== 'string') continue;
       if (!searching && filter.value && entry.systemId !== filter.value)
@@ -221,13 +236,42 @@ export function setupLibrary(root, read, save, uid) {
       const link = byId.get(entry.systemId);
       if (!matches([entry.title, entry.text, link?.item.title].join(' ')))
         continue;
-      const detail = node(list, 'details');
-      const summary = node(detail, 'summary', entry.title);
-      if (link) node(summary, 'small', link.item.title || link.url.hostname);
+      if (reading) {
+        const button = node(index, 'button', entry.title);
+        if (index.children.length % 2 === 0) button.dataset.color = 'violet';
+        if (link) node(button, 'small', link.item.title || link.url.hostname);
+        button.onclick = () => {
+          current = entry;
+          index
+            .querySelector('[aria-pressed]')
+            ?.removeAttribute('aria-pressed');
+          button.setAttribute('aria-pressed', 'true');
+          reader.replaceChildren();
+          node(reader, 'h2', entry.title);
+          content(reader, entry, link);
+        };
+        first ??= button;
+        if (entry === current) chosen = button;
+      } else {
+        const detail = node(list, 'details');
+        const summary = node(detail, 'summary', entry.title);
+        if (link) node(summary, 'small', link.item.title || link.url.hostname);
+        content(detail, entry, link);
+      }
+    }
+    if (reading) {
+      if (first) (chosen || first).click();
+      else list.replaceChildren();
+    }
+    function content(detail, entry, link) {
       node(detail, 'div', entry.text).className = 'articleText';
       const footer = node(detail, 'footer');
       if (link) {
-        const a = node(footer, 'a', 'Atverti sistemą');
+        const a = node(
+          footer,
+          'a',
+          'Atverti ' + (link.item.title || link.url.hostname),
+        );
         a.insertAdjacentHTML('beforeend', I.arrowUpRight);
         a.href = link.url.href;
         a.target = '_blank';
@@ -249,4 +293,96 @@ export function setupLibrary(root, read, save, uid) {
           : 'Čia galite išsaugoti instrukcijas, procedūras ir atsakymus į dažnus klausimus.',
       );
   };
+}
+
+export function systemShortcut(parent, link) {
+  if (!link) return;
+  const a = node(parent, 'a', link.item.title || link.url.hostname);
+  a.className = 'systemChip';
+  a.href = link.url.href;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  return a;
+}
+
+export function setupDirectory(root) {
+  const map = root.querySelector('#systemMap');
+  const panel = map.querySelector('#connections');
+  const canvas = map.querySelector('canvas');
+  let active;
+  function paint() {
+    if (!active || !canvas.clientWidth) return;
+    const box = canvas.getBoundingClientRect();
+    const scale = Math.min(devicePixelRatio, 4096 / box.height);
+    canvas.width = box.width * scale;
+    canvas.height = box.height * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+    const midpoint = (el) => {
+      const b = el.getBoundingClientRect();
+      return b.top + b.height / 2 - box.top;
+    };
+    const start = midpoint(active);
+    const w = box.width;
+    ctx.strokeStyle = getComputedStyle(root).getPropertyValue('--teal').trim();
+    ctx.lineWidth = 5;
+    for (const branch of panel.querySelectorAll('section')) {
+      const end = midpoint(branch);
+      ctx.beginPath();
+      ctx.moveTo(0, start);
+      ctx.lineTo(w * 0.18, start);
+      ctx.bezierCurveTo(w * 0.43, start, w * 0.59, end, w * 0.83, end);
+      ctx.lineTo(w - 18, end);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(w - 10, end, 7, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+  const observer = new ResizeObserver(paint);
+  observer.observe(map);
+  observer.observe(panel);
+  function clear() {
+    active = null;
+    panel.replaceChildren();
+    canvas.hidden = panel.hidden = true;
+  }
+  function show(row, link, tasks, articles, edit, open, today) {
+    clear();
+    active = row;
+    const id = link.item.id;
+    const related = (entry) => id && entry?.systemId === id;
+    const jobs = tasks
+      .filter(related)
+      .sort(
+        (a, b) =>
+          Number(!!a.done) - Number(!!b.done) || a.due.localeCompare(b.due),
+      );
+    const notes = Array.isArray(articles) ? articles.filter(related) : [];
+    panel.hidden = canvas.hidden = false;
+    const launch = systemShortcut(panel, link);
+    launch.textContent = 'Atverti ' + launch.textContent;
+    function branch(name, entries, onClick) {
+      const section = node(panel, 'section');
+      node(section, 'small', name);
+      if (!entries.length) node(section, 'p', 'Susietų įrašų nėra');
+      for (const entry of entries) {
+        const button = node(section, 'button', entry.title);
+        button.onclick = () => onClick(entry);
+        if (entry.due) {
+          const late = !entry.done && entry.due < today;
+          const status = node(
+            button,
+            'small',
+            entry.done ? 'Atlikta' : (late ? 'Vėluoja · ' : '') + entry.due,
+          );
+          if (late) status.className = 'late';
+        }
+      }
+    }
+    branch('Susieti darbai', jobs, edit);
+    branch('Žinių bazė', notes, (entry) => open(id, entry));
+    requestAnimationFrame(paint);
+  }
+  return { show, clear };
 }

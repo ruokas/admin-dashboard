@@ -1,0 +1,1384 @@
+/* Shared shell for the workspace and card editor. */
+body.hub-active,
+body.board-mode {
+  overflow-x: clip;
+}
+html {
+  scroll-padding-bottom: 100px;
+}
+body {
+  --sky: #46e7f2;
+  --iris: #c69aff;
+  --mint: #83f5d6;
+  --coral: #ff777b;
+  --steel: #53657c;
+  --night: #07111f;
+  --sheet: #101e30;
+  --type: #f6f9ff;
+  --soft: #c3cede;
+  --dots: #34465b;
+}
+.theme-light body {
+  --night: #f3f9ff;
+  --sheet: #fff;
+  --type: #111e33;
+  --soft: #40556f;
+  --steel: #b5c5d6;
+  --dots: #cedde7;
+}
+#hub,
+.board-mode {
+  --paper: var(--sheet);
+  --canvas: var(--night);
+  --ink: var(--type);
+  --dim: var(--soft);
+  --line: var(--steel);
+  --teal: var(--mint);
+  --tint: #143442;
+  --late: var(--coral);
+  --lavender: var(--iris);
+  --blue: var(--sky);
+  color: var(--ink);
+  background-color: var(--canvas);
+  background-image: radial-gradient(var(--dots) 0.75px, transparent 0.85px);
+  background-size: 36px 36px;
+  font-size: clamp(16px, 1.3vw, 20px);
+}
+.theme-light #hub,
+.theme-light .board-mode {
+  --paper: var(--sheet);
+  --canvas: var(--night);
+  --ink: var(--type);
+  --dim: var(--soft);
+  --line: var(--steel);
+  --teal: #006959;
+  --tint: #d9f4f3;
+  --late: #af233d;
+  --lavender: #693aa3;
+  --blue: #006a85;
+}
+#hub:not(.showRoutes) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding: 0 4vw;
+}
+#hub.showRoutes > nav {
+  display: none;
+}
+#hub .workspace {
+  flex: 1;
+  min-width: 0;
+}
+#hub .bar {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.45vw, 26px);
+  padding: 14px 0;
+  background: none;
+  border: 0;
+  min-height: 78px;
+}
+#hub .bar .brand {
+  font-size: clamp(23px, 2.1vw, 36px);
+  padding: 0;
+  gap: 10px;
+  white-space: nowrap;
+}
+#hub .brand svg {
+  width: 1.13em;
+}
+#hub .bar #spacePicker {
+  background: none;
+  max-width: 19vw;
+  color: var(--ink);
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  padding: 0 0 0 1.5vw;
+  height: 26px;
+}
+#hub #spacePicker svg,
+#hub .today svg {
+  display: none;
+}
+#hub .bar #saveState {
+  display: grid;
+  min-width: 0;
+  max-width: 15vw;
+  gap: 1px;
+  font-size: 14px;
+  line-height: 1.15;
+  color: var(--teal);
+  order: 0;
+}
+#hub #saveState strong {
+  font-size: inherit;
+  color: var(--dim);
+}
+#hub .bar label,
+#hub .bar .search {
+  width: min(38vw, 610px);
+  margin: 0 0 0 auto;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 40px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 10px;
+  flex-shrink: 1;
+  background: none;
+}
+#hub .bar input {
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  font-size: 1rem;
+}
+#hub .bar kbd {
+  font-size: 0.8rem;
+  color: var(--dim);
+}
+#hub .bar button:not(#spacePicker) {
+  width: 38px;
+  padding: 0;
+  color: var(--ink);
+}
+#hub .bar #moreViews {
+  order: 1;
+}
+#hub .bar .icon,
+#hub nav .icon {
+  width: 1.32em;
+  height: 1.32em;
+}
+#hub #sectionsMenu a {
+  min-height: 48px;
+  padding: 0 12px;
+}
+#hub #sectionsMenu form {
+  display: flex;
+  justify-content: end;
+  margin-top: 12px;
+}
+#hub main {
+  padding: clamp(20px, 4vh, 58px) 1.4vw 32px;
+  width: 100%;
+  max-width: 1720px;
+}
+#hub h1 {
+  font-size: clamp(34px, 4.35vw, 72px);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+#hub .today {
+  font-size: clamp(18px, 1.85vw, 30px);
+  margin-top: 8px;
+}
+#hub nav {
+  order: 10;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--canvas);
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: clamp(12px, 2.1vh, 28px) 0;
+  border-top: 1px solid var(--line);
+  margin-top: auto;
+}
+#hub nav a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: row;
+  gap: 10px;
+  padding: 0.68em 1.15em;
+  font-size: clamp(16px, 1.5vw, 25px);
+  font-weight: 600;
+  white-space: nowrap;
+  margin: 0;
+  border-radius: 14px;
+}
+#hub nav a[aria-current],
+#hub #planTask,
+#hub .overviewHeading #addArticle,
+#hub #connections > a {
+  color: #071629;
+  background: var(--mint);
+  box-shadow: none;
+  border-radius: 14px;
+}
+#hub .overviewHeading :is(#planTask, #addArticle, #openLanes),
+#hub #connections > a {
+  margin: 0;
+  height: auto;
+  padding: 0.75em 1.2em;
+  font-size: clamp(16px, 1.65vw, 26px);
+  font-weight: 700;
+}
+#hub #openLanes,
+#hub #addSystem {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+#hub :is(a, button):focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 3px;
+}
+#hub .late,
+#hub #tasksList .late,
+#hub #connections .late {
+  color: var(--late);
+}
+#hub .panels {
+  margin-top: clamp(22px, 3.4vh, 45px);
+}
+#hub:is(
+    [data-section='tasks'],
+    [data-section='calendar'],
+    [data-section='kanban'],
+    [data-section='analytics'],
+    [data-section='systems'],
+    [data-section='library']
+  )
+  :is(#contentPanels, #report)
+  > section {
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+}
+#hub:not([data-section='overview']):not([data-section='search'])
+  #contentPanels
+  > section
+  > h2 {
+  display: none;
+}
+#hub:not([data-section='overview']) main {
+  display: flex;
+  flex-direction: column;
+}
+#hub:not([data-section='overview']) .stats {
+  order: 5;
+  display: flex;
+  gap: 2em;
+  flex-wrap: wrap;
+  margin-top: 22px;
+}
+#hub:not([data-section='overview']) .stats > div {
+  background: transparent;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+}
+#hub:not([data-section='overview']) .stats i {
+  display: none;
+}
+#hub:not([data-section='overview']) .stats span {
+  display: flex;
+  gap: 0.45em;
+  color: var(--dim);
+  align-items: center;
+}
+#hub:not([data-section='overview']) .stats strong {
+  font-size: inherit;
+  color: var(--ink);
+  order: -1;
+}
+#hub [hidden] {
+  display: none !important;
+}
+#hub #plannerTools {
+  font-size: clamp(17px, 1.6vw, 24px);
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+#hub #plannerTools div {
+  gap: 1.6vw;
+}
+#hub #plannerTools a {
+  font-size: inherit;
+  padding: 12px 14px;
+  border-bottom: 4px solid transparent;
+  border-radius: 0;
+}
+#hub #plannerTools a[aria-current] {
+  background: none;
+  border-bottom-color: currentColor;
+}
+#hub #plannerTools #ics {
+  font-size: 0.9em;
+  color: var(--ink);
+}
+#hub #day {
+  container-type: inline-size;
+}
+#hub #agenda {
+  min-width: 0;
+}
+#hub #agenda h3 {
+  margin: 0 0 20px;
+  font-size: clamp(20px, 1.8vw, 30px);
+}
+#hub #agenda h3::first-letter {
+  text-transform: uppercase;
+}
+#hub :is(#day, #directory, #library) {
+  min-width: 0;
+}
+#hub #newTask {
+  margin-top: 12px;
+  gap: 8px;
+}
+#hub #newTask button {
+  background: var(--mint);
+  color: #071629;
+}
+#hub #newTask input,
+#hub #newTask select {
+  background: var(--sheet);
+  height: 42px;
+}
+#hub #newTask input:first-child {
+  font-size: 1rem;
+}
+#hub :is(.systemChip, .articleIndex small) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  color: #081529;
+  background: var(--sky);
+  font-weight: 700;
+  line-height: 1.2;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  border-radius: 30px;
+  padding: 0.38em 1.2em;
+  font-size: clamp(14px, 1.2vw, 20px);
+}
+#hub [data-color='violet'] .systemChip,
+#hub .articleIndex [data-color='violet'] small {
+  background: var(--iris);
+}
+#hub #tasksList .overdue .systemChip,
+#hub .lane article:has(.late) .systemChip {
+  background: var(--coral);
+}
+#hub .systemChip:hover,
+#hub #connections > a:hover,
+#hub .primary:hover {
+  filter: brightness(0.93);
+  text-decoration: underline;
+}
+#hub:is([data-section='tasks'], [data-section='calendar']) #tasksList > div {
+  display: grid;
+  grid-template-columns: minmax(140px, 20%) 1fr minmax(0, 18%) 42px 42px;
+  gap: 12px;
+  padding: 18px 0;
+  min-height: clamp(88px, 11vh, 135px);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  --route: var(--blue);
+}
+#hub #tasksList > div[data-color='violet'] {
+  --route: var(--lavender);
+}
+#hub #tasksList > div.overdue {
+  --route: var(--late);
+}
+#hub:is([data-section='tasks'], [data-section='calendar']) #tasksList label {
+  grid-area: 1/2;
+  font-size: clamp(19px, 2.05vw, 34px);
+  font-weight: 680;
+  line-height: 1.25;
+  gap: 2.6vw;
+  align-self: stretch;
+  position: relative;
+}
+#hub:is([data-section='tasks'], [data-section='calendar'])
+  #tasksList
+  label:before {
+  content: '';
+  position: absolute;
+  left: 11px;
+  width: 4px;
+  top: -19px;
+  bottom: -19px;
+  background: var(--route);
+}
+#hub #tasksList > div:first-child label:before {
+  top: 50%;
+}
+#hub #tasksList > div:last-child label:before {
+  bottom: 50%;
+}
+#hub:is([data-section='tasks'], [data-section='calendar']) #tasksList input {
+  position: relative;
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  border-radius: 100%;
+  border: 3px solid var(--route);
+  box-shadow: 0 0 0 2px var(--ink);
+  background: var(--canvas);
+}
+#hub:is([data-section='tasks'], [data-section='calendar'])
+  #tasksList
+  input:checked {
+  background: var(--route);
+  box-shadow:
+    inset 0 0 0 4px var(--canvas),
+    0 0 0 2px var(--ink);
+}
+#hub:is([data-section='tasks'], [data-section='calendar']) #tasksList small {
+  grid-area: 1/1;
+  font-size: clamp(16px, 1.55vw, 26px);
+  font-weight: 650;
+  color: var(--route);
+  overflow-wrap: anywhere;
+}
+#hub:is([data-section='tasks'], [data-section='calendar']) #tasksList a {
+  grid-area: 1/3;
+  justify-self: center;
+}
+#hub:is([data-section='tasks'], [data-section='calendar']) #tasksList button {
+  grid-area: 1/4;
+  color: var(--ink);
+}
+#hub:is([data-section='tasks'], [data-section='calendar'])
+  #tasksList
+  button:last-child {
+  grid-column: 5;
+}
+#hub[data-section='calendar'] #day {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: 0 3vw;
+}
+#hub[data-section='calendar']
+  #day
+  > :is(#plannerTools, #newTask, #plannerMessage) {
+  grid-column: 1/-1;
+}
+#hub[data-section='calendar'] #agenda {
+  border-left: 1px solid var(--line);
+  padding-left: 2.6vw;
+  align-self: stretch;
+}
+#hub[data-section='calendar'] #agenda #tasksList > div {
+  grid-template-columns: 1fr minmax(0, 23%) 36px 36px;
+  gap: 6px;
+  min-height: 78px;
+}
+#hub[data-section='calendar'] #agenda #tasksList label {
+  grid-column: 1;
+  font-size: clamp(17px, 1.55vw, 26px);
+  gap: 1.5vw;
+}
+#hub[data-section='calendar'] #agenda #tasksList small {
+  grid-area: 2/1/3/-1;
+  font-size: 14px;
+  padding-left: 44px;
+}
+#hub[data-section='calendar'] #agenda #tasksList a {
+  grid-column: 2;
+  font-size: 14px;
+  padding: 6px 12px;
+}
+#hub[data-section='calendar'] #agenda #tasksList button {
+  grid-column: 3;
+}
+#hub[data-section='calendar'] #agenda #tasksList button:last-child {
+  grid-column: 4;
+}
+#hub #planner .monthBar h3 {
+  font-size: clamp(19px, 1.65vw, 30px);
+}
+#hub .monthBar button {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+#hub .monthGrid {
+  font-weight: 650;
+  gap: 4px;
+}
+#hub .monthGrid button {
+  border-radius: 50px;
+  background: transparent;
+  justify-content: center;
+  align-items: center;
+  height: clamp(44px, 5.8vh, 70px);
+}
+#hub .monthGrid button[aria-pressed='true'] {
+  color: #071629;
+  background: var(--mint);
+}
+#hub .monthGrid button.outside {
+  opacity: 0.72;
+}
+#hub #planner.lanes {
+  gap: 2vw;
+}
+#hub .lane {
+  padding: 0;
+  background: none;
+  min-width: 0;
+  --stage: var(--blue);
+}
+#hub .lane:nth-child(2) {
+  --stage: var(--lavender);
+}
+#hub .lane:last-child {
+  --stage: var(--teal);
+}
+#hub #planner .lane h3 {
+  font-size: clamp(20px, 2vw, 34px);
+  color: var(--stage);
+  gap: 0.45em;
+  flex-wrap: nowrap;
+  margin: 12px 0 26px;
+}
+#hub #planner .lane h3:before {
+  background: none;
+  border: 0.16em solid var(--stage);
+  width: 1.05em;
+  height: 1.05em;
+  box-sizing: border-box;
+}
+#hub .lane h3 small {
+  color: inherit;
+  margin: 0;
+  font-size: inherit;
+}
+#hub .lane:not(:last-child) h3:after {
+  content: '';
+  height: 4px;
+  background: var(--stage);
+  flex: 1;
+  margin-right: -2vw;
+}
+#hub .lane article {
+  padding: clamp(14px, 1.7vw, 28px);
+  border-radius: 18px;
+  margin-bottom: 16px;
+  display: grid;
+  justify-items: start;
+  gap: 0.55em;
+  overflow-wrap: anywhere;
+}
+#hub .grip {
+  width: 18px;
+  height: 14px;
+  background: radial-gradient(circle, var(--dim) 2px, transparent 2.4px) 0 0/6px
+    7px;
+}
+#hub .lane article button {
+  font-size: clamp(19px, 1.85vw, 30px);
+  font-weight: 700;
+  line-height: 1.2;
+  max-width: 100%;
+}
+#hub .lane article small {
+  font-size: 1em;
+  font-weight: 600;
+}
+#hub .lane select {
+  font-size: 1rem;
+  height: 46px;
+  min-width: 0;
+}
+/* System relationships and reading view */
+#hub[data-section='systems'] #directory {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+#hub[data-section='systems'] #importSystems {
+  margin: 0;
+  justify-self: start;
+}
+#hub[data-section='systems'] #addSystem {
+  grid-area: 1/2;
+  margin: 0;
+  padding: 0 16px;
+  background: none;
+  color: var(--ink);
+  height: 46px;
+}
+#hub[data-section='systems'] #systemMap {
+  grid-column: 1/-1;
+  margin-top: 22px;
+  border-top: 1px solid var(--line);
+  padding-top: 28px;
+  display: grid;
+  grid-template-columns: 30% 23% 47%;
+  align-items: center;
+  min-height: 40vh;
+}
+#hub #systemMap canvas {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  align-self: stretch;
+}
+#hub[data-section='systems'] #linksList {
+  margin: 0;
+}
+#hub[data-section='systems'] #linksList > div {
+  padding: 18px 0;
+}
+#hub[data-section='systems'] #linksList > div:first-child {
+  border: 0;
+}
+#hub #linksList .systemName {
+  flex: 1;
+  height: auto;
+  min-height: 48px;
+  justify-content: start;
+  padding: 0;
+  font-size: clamp(20px, 2.1vw, 36px);
+  color: var(--ink);
+  font-weight: 680;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+#hub #linksList .systemName[aria-pressed='true'] {
+  color: var(--teal);
+}
+#hub[data-section='systems'] #linksList a {
+  flex: none;
+  padding: 6px;
+  color: var(--dim);
+}
+#hub #connections {
+  padding-left: 22px;
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+#hub #connections > a {
+  justify-self: end;
+}
+#hub #connections section {
+  background: none;
+  box-shadow: none;
+  padding: 14px 0;
+  border: none;
+}
+#hub #connections button {
+  display: grid;
+  height: auto;
+  justify-content: start;
+  font-size: clamp(18px, 1.9vw, 30px);
+  color: var(--ink);
+  padding: 4px 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+  gap: 3px;
+}
+#hub #connections button small {
+  font-size: 0.77em;
+}
+#hub #connections section p {
+  margin: 6px 0;
+  text-align: left;
+}
+#hub[data-section='library'] #libraryFilter {
+  min-width: min(100%, 290px);
+  height: 48px;
+  font: inherit;
+  border: 1px solid var(--line);
+  padding: 0 14px;
+}
+#hub[data-section='library'] #articles {
+  display: grid;
+  grid-template-columns: 32% 1fr;
+  border-top: 1px solid var(--line);
+  padding-top: 36px;
+}
+#hub #articles .articleIndex {
+  padding-right: 2vw;
+  max-height: 56vh;
+  overflow: auto;
+}
+#hub #articles .articleIndex button {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: auto;
+  min-height: 68px;
+  padding: 12px 8px 26px 48px;
+  text-align: left;
+  justify-content: start;
+  overflow-wrap: anywhere;
+  gap: 10px;
+  font-size: clamp(18px, 1.8vw, 30px);
+  font-weight: 650;
+  color: var(--ink);
+  line-height: 1.26;
+}
+#hub .articleIndex button:before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 18px;
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--ink);
+  border-radius: 100%;
+}
+#hub .articleIndex button:not(:last-child):after {
+  content: '';
+  position: absolute;
+  top: 42px;
+  left: 18px;
+  width: 4px;
+  bottom: -18px;
+  background: var(--blue);
+}
+#hub #articles .articleIndex button[aria-pressed='true'] {
+  color: var(--teal);
+}
+#hub .articleIndex button[aria-pressed='true']:before {
+  box-shadow: inset 0 0 0 4px var(--teal);
+}
+#hub #articles article {
+  border-left: 1px solid var(--line);
+  padding: 8px 0 24px 3vw;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#hub #articles article h2 {
+  font-size: clamp(24px, 2.45vw, 40px);
+  line-height: 1.2;
+}
+#hub #articles article footer {
+  margin: 0 0 14px;
+  align-items: center;
+}
+#hub #articles article footer a {
+  border: 1px solid var(--teal);
+  border-radius: 30px;
+  padding: 8px 14px;
+}
+#hub #articles article .articleText {
+  order: 2;
+  font-size: clamp(17px, 1.46vw, 23px);
+  max-width: 65ch;
+}
+#hub #articles > p {
+  grid-column: 1/-1;
+}
+#hub #report {
+  display: flex;
+  flex-direction: column;
+  gap: 3vh;
+}
+#hub #report > section:first-child {
+  display: grid;
+  grid-template-columns: 23% 1fr;
+  gap: 16px;
+  align-items: center;
+  padding-bottom: 3vh;
+  border-bottom: 1px solid var(--line);
+}
+#hub #report > section:first-child h2 {
+  display: none;
+}
+#hub #report .completion {
+  grid-row: 1/3;
+  display: grid;
+  gap: 0;
+}
+#hub #report .completion strong {
+  font-size: clamp(52px, 6.6vw, 104px);
+  letter-spacing: -0.05em;
+}
+#hub #report .completion small {
+  font-size: 1.1em;
+}
+#hub #report .splitBar {
+  align-self: end;
+  height: 22px;
+}
+#hub #report .legend {
+  display: flex;
+  align-self: start;
+  gap: 4vw;
+  flex-wrap: wrap;
+}
+#hub #report .legend b {
+  margin-left: 0;
+}
+#hub #report .legend span:first-child {
+  width: 16px;
+  height: 16px;
+}
+#hub #report .done {
+  background: #23b9b3;
+}
+#hub #report .doing {
+  background: #ad83ed;
+}
+#hub #report > section:last-child {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+#hub #report h2 {
+  font-size: clamp(22px, 2.8vw, 42px);
+}
+#hub #report h2 svg {
+  display: none;
+}
+#hub #report .late {
+  font-size: 1.25em;
+  font-weight: 650;
+}
+#hub #report .weekBars {
+  grid-column: 1/-1;
+  margin: 24px 0;
+  gap: 0;
+}
+#hub #report .weekBars button {
+  font-size: clamp(16px, 1.85vw, 30px);
+  justify-content: flex-start;
+  gap: 0;
+  position: relative;
+}
+#hub #report .weekBars button b {
+  font-size: 1.55em;
+}
+#hub #report .weekBars button > span:first-of-type {
+  overflow: visible;
+  position: relative;
+  justify-content: center;
+  max-width: none;
+  width: 100%;
+  height: clamp(35px, 6.5vh, 80px);
+  margin-bottom: 20px;
+  background: none;
+}
+#hub #report .weekBars span span {
+  width: 6px;
+  background: var(--blue);
+}
+#hub #report .weekBars button > span:first-of-type:before {
+  content: '';
+  background: var(--teal);
+  height: 4px;
+  width: 100%;
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+}
+#hub #report .weekBars button:first-child > span:first-of-type:before {
+  left: 50%;
+  width: 50%;
+}
+#hub #report .weekBars button:last-child > span:first-of-type:before {
+  width: 50%;
+}
+#hub #report .weekBars button > span:first-of-type:after {
+  content: '';
+  position: absolute;
+  bottom: -13px;
+  width: 18px;
+  height: 18px;
+  border: 4px solid var(--teal);
+  background: var(--canvas);
+  border-radius: 100%;
+}
+#hub #report .weekBars small {
+  text-transform: capitalize;
+}
+#hub #report .weekBars [aria-current] :is(small, span) {
+  color: var(--teal);
+  font-weight: 700;
+}
+#hub #report .weekBars small:last-child {
+  font-size: 14px;
+}
+/* Keep the board's original drag and resize surface. */
+body.board-mode {
+  min-height: 100dvh;
+  height: auto;
+  --surface: var(--sheet);
+  --surface-raised: var(--sheet);
+  --text: var(--type);
+  --subtext: var(--soft);
+  --border-strong: var(--steel);
+}
+.board-mode #hub:not(.showRoutes),
+.board-mode #hub .workspace {
+  display: contents;
+}
+.board-mode #hub main,
+.board-mode #hub .bar > label,
+.board-mode #themeBtn {
+  display: none;
+}
+.board-mode #hub .bar,
+.board-mode #hub nav {
+  margin-inline: 4vw;
+  width: auto;
+}
+.board-mode #hub nav {
+  flex: none;
+}
+.board-mode #hub .search svg {
+  position: static;
+  transform: none;
+}
+.board-mode #hub .search input {
+  padding: 0 24px 0 0;
+}
+.board-mode #hub .search .search-clear {
+  right: 4px;
+}
+.board-mode .page-header {
+  background: var(--night);
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 16px 5.4vw;
+  gap: 12px;
+}
+.board-mode .page-header > .title {
+  flex: 1 1 270px;
+  min-width: 0;
+}
+.board-mode #pageTitle {
+  font-size: clamp(28px, 3.35vw, 54px);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  margin: 0;
+  color: var(--ink);
+}
+.board-mode .hub-return {
+  font-size: 14px;
+  color: var(--teal);
+}
+.board-mode.is-editing .page-header > .title:after {
+  content: 'Redagavimo režimas';
+  width: 100%;
+  color: var(--teal);
+  font-size: 1rem;
+  font-weight: 650;
+}
+.board-mode .page-header .secondary-actions,
+.board-mode .page-header .primary-actions {
+  flex: 0 1 auto;
+  width: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.board-mode :is(#editBtn, #addBtn, #dataMenuBtn) {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--steel);
+  display: inline-flex;
+  min-height: 44px;
+  padding: 8px 16px;
+  font-weight: 650;
+  box-shadow: none;
+}
+.board-mode #editBtn {
+  background: var(--mint);
+  color: #071629;
+  border-color: transparent;
+  order: 2;
+}
+.board-mode > main {
+  padding: 28px 5.4vw;
+  box-sizing: border-box;
+}
+.board-mode .grid {
+  gap: 20px;
+}
+.board-mode .group {
+  max-width: 100%;
+  box-sizing: border-box;
+  border-radius: 18px;
+  box-shadow: none;
+}
+.board-mode .group-header {
+  padding: 14px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  overflow-wrap: anywhere;
+}
+.board-mode .group-header h2 {
+  font-size: 1.28rem;
+}
+.board-mode .group.selected {
+  outline-color: var(--teal);
+}
+.board-mode .group--links .item {
+  border-radius: 0;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+  padding: 14px 10px;
+}
+.board-mode .item .meta .title {
+  font-size: 1.08rem;
+}
+.board-mode .group--links .item .meta .title {
+  color: var(--teal);
+  background: var(--tint);
+  padding: 0.18em 0.78em;
+  border-radius: 2em;
+  max-width: 100%;
+}
+.board-mode .group--links .item:nth-child(3n + 2) .meta .title {
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 12%, var(--paper));
+}
+.board-mode .group--links .item:nth-child(3n) .meta .title {
+  color: var(--lavender);
+  background: color-mix(in srgb, var(--lavender) 12%, var(--paper));
+}
+.board-mode .group--links .item:last-child {
+  border-bottom: none;
+}
+.board-mode .group-actions button {
+  box-shadow: none;
+}
+.board-mode .group:hover {
+  transform: none;
+}
+.board-mode .group--links .items-scroll {
+  grid-template-columns: minmax(0, 1fr);
+}
+.board-mode .group-title {
+  min-width: 0;
+}
+@media (max-width: 1050px) {
+  #hub nav a {
+    padding: 0.75em 0.55em;
+    font-size: 16px;
+  }
+  #hub .bar kbd {
+    display: none;
+  }
+  #hub[data-section='calendar'] #day {
+    grid-template-columns: 1fr;
+  }
+  #hub[data-section='calendar'] #agenda {
+    border: 0;
+    padding: 0;
+  }
+  #hub[data-section='systems'] #systemMap {
+    grid-template-columns: 36% 14% 50%;
+  }
+  #hub .lane article {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 790px) {
+  #hub .bar {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 10px;
+  }
+  #hub .bar .brand {
+    font-size: 21px;
+    gap: 5px;
+  }
+  #hub .bar #spacePicker {
+    max-width: 28vw;
+    font-size: 14px;
+  }
+  #hub .bar label,
+  #hub .bar .search {
+    order: 3;
+    flex: 1 1 100%;
+    height: 44px;
+  }
+  #hub .bar #alerts {
+    margin-left: auto;
+  }
+  #hub .bar button:not(#spacePicker) {
+    width: 32px;
+  }
+  #hub .bar #saveState {
+    display: flex;
+    order: 4;
+    flex: 1 1 100%;
+    max-width: 100%;
+    justify-content: end;
+    gap: 8px;
+    font-size: 13px;
+  }
+  #hub .bar #saveState strong {
+    max-width: 60vw;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #hub nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0;
+    padding: 6px 0 max(6px, env(safe-area-inset-bottom));
+  }
+  #hub nav a {
+    font-size: clamp(11px, 3vw, 15px);
+    flex-direction: column;
+    letter-spacing: -0.03em;
+    gap: 6px;
+    border-radius: 10px;
+    padding: 8px 0;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.12;
+    min-height: 64px;
+  }
+  #hub nav a .icon {
+    width: 21px;
+    height: 21px;
+  }
+  #hub main {
+    padding: 10px 0 22px;
+  }
+  #hub h1 {
+    font-size: clamp(27px, 6.6vw, 36px);
+  }
+  #hub .overviewHeading :is(#planTask, #addArticle, #openLanes) {
+    font-size: 14px;
+    padding: 10px 12px;
+    gap: 5px;
+  }
+  #hub .overviewHeading {
+    flex-wrap: wrap;
+  }
+  #hub .today {
+    font-size: 16px;
+  }
+  #hub:not([data-section='overview']) .stats {
+    gap: 12px;
+    font-size: 14px;
+  }
+  #hub #plannerTools a {
+    font-size: 16px;
+    padding: 8px;
+  }
+  #hub #plannerTools #ics {
+    font-size: 14px;
+  }
+  #hub[data-section='tasks'] #tasksList > div,
+  #hub[data-section='calendar'] #agenda #tasksList > div {
+    grid-template-columns: minmax(0, 1fr) 36px 36px;
+    gap: 8px;
+    min-height: 88px;
+    padding: 16px 0;
+  }
+  #hub[data-section='tasks'] #tasksList label,
+  #hub[data-section='calendar'] #agenda #tasksList label {
+    grid-area: 1/1;
+    gap: 12px;
+    font-size: 17px;
+  }
+  #hub:is([data-section='calendar'], [data-section='tasks'])
+    #tasksList
+    label:before {
+    display: none;
+  }
+  #hub[data-section='tasks'] #tasksList small,
+  #hub[data-section='calendar'] #agenda #tasksList small {
+    grid-area: 2/1/3/-1;
+    padding-left: 38px;
+    font-size: 14px;
+  }
+  #hub[data-section='tasks'] #tasksList a,
+  #hub[data-section='calendar'] #agenda #tasksList a {
+    grid-area: 3/1/4/-1;
+    justify-self: start;
+    margin-left: 38px;
+    max-width: calc(100% - 38px);
+  }
+  #hub[data-section='tasks'] #tasksList button,
+  #hub[data-section='calendar'] #agenda #tasksList button {
+    grid-area: 1/2;
+  }
+  #hub[data-section='tasks'] #tasksList button:last-child,
+  #hub[data-section='calendar'] #agenda #tasksList button:last-child {
+    grid-column: 3;
+  }
+  #hub .monthGrid button {
+    flex-direction: column;
+    gap: 1px;
+    font-size: 15px;
+    height: 52px;
+  }
+  #hub #planner .monthBar h3 {
+    font-size: 17px;
+  }
+  #hub .monthBar button {
+    padding: 4px 8px;
+    min-width: 30px;
+  }
+  #hub #planner.lanes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #hub #planner .lane h3 {
+    margin: 8px 0 14px;
+  }
+  #hub .lane {
+    min-height: 0;
+  }
+  #hub .lane:not(:last-child) h3:after {
+    margin: 0;
+  }
+  #hub[data-section='library'] #articles {
+    grid-template-columns: 1fr;
+    padding-top: 14px;
+  }
+  #hub #articles .articleIndex {
+    max-height: min(42vh, 360px);
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 20px;
+  }
+  #hub #articles .articleIndex button {
+    padding: 12px 4px 16px 42px;
+    gap: 6px;
+  }
+  #hub #articles article {
+    border: 0;
+    padding: 0;
+  }
+  #hub #articles article footer {
+    justify-content: start;
+  }
+  #hub[data-section='systems'] #directory {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #hub[data-section='systems'] #addSystem {
+    grid-area: 1/1;
+    justify-self: start;
+    margin-bottom: 8px;
+  }
+  #hub[data-section='systems'] #systemMap {
+    display: block;
+    min-height: 0;
+    padding-top: 0;
+  }
+  #hub #systemMap canvas {
+    display: none;
+  }
+  #hub[data-section='systems'] #linksList {
+    max-height: 32vh;
+    overflow: auto;
+  }
+  #hub[data-section='systems'] #linksList > div {
+    padding: 4px 0;
+  }
+  #hub #connections {
+    padding: 20px 0 0;
+    gap: 0;
+    border-top: 1px solid var(--line);
+  }
+  #hub #connections > a {
+    justify-self: start;
+  }
+  #hub #connections section {
+    border-left: 3px solid var(--teal);
+    border-radius: 0;
+    padding: 6px 12px;
+    margin-top: 14px;
+  }
+  #hub #report > section:first-child {
+    grid-template-columns: 1fr;
+  }
+  #hub #report .legend {
+    gap: 6px 18px;
+    font-size: 14px;
+  }
+  #hub #report .legend > div {
+    gap: 6px;
+  }
+  #hub #report .completion {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  #hub #report > section:last-child {
+    display: block;
+  }
+  #hub #report .late {
+    font-size: 16px;
+  }
+  #hub #report .weekBars small:last-child {
+    font-size: 11px;
+  }
+  .board-mode .page-header {
+    position: relative;
+    top: auto;
+    padding: 12px 4vw;
+  }
+  .board-mode > main {
+    padding: 16px 4vw;
+  }
+  .board-mode .group {
+    min-width: 0 !important;
+  }
+  .board-mode .page-header .secondary-actions {
+    flex-flow: row wrap;
+  }
+  .board-mode .page-header .secondary-actions > * {
+    width: auto;
+    flex: none;
+  }
+  .board-mode .page-header :is(#addBtn, #dataMenuBtn, #editBtn) {
+    padding: 6px 10px;
+    font-size: 14px;
+  }
+  .board-mode .group-actions {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .board-mode .group-actions__edit {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 390px) {
+  #hub .bar .brand {
+    font-size: 18px;
+  }
+  #hub .bar #spacePicker {
+    max-width: 24vw;
+  }
+  #hub .bar button:not(#spacePicker) {
+    width: 27px;
+  }
+  #hub .bar {
+    gap: 4px;
+  }
+  #hub .overviewHeading :is(#planTask, #addArticle, #openLanes) {
+    padding: 10px 8px;
+  }
+}
