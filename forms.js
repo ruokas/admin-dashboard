@@ -449,7 +449,7 @@ export function groupFormDialog(T, data = {}) {
   });
 }
 
-export function itemFormDialog(T, data = {}) {
+export function itemFormDialog(T, data = {}, validateAddress) {
   return new Promise((resolve) => {
     const iconKeys = [
       'globe',
@@ -625,6 +625,11 @@ export function itemFormDialog(T, data = {}) {
         }
       } catch {
         err.textContent = T.invalidUrl;
+        return;
+      }
+      const addressError = validateAddress?.(formData.url);
+      if (addressError) {
+        err.textContent = addressError;
         return;
       }
       resolve(formData);

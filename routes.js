@@ -210,19 +210,22 @@ export function setupRoutes({
       rows.append(row);
     }
     if (q) {
-      for (const [title, view] of [
+      for (const [title, view, article] of [
         ...links
           .filter(({ item }) => match(item.title))
           .map(({ item, url }) => [item.title, url.href]),
         ...(Array.isArray(read().articles) ? read().articles : [])
           .filter((a) => a && (match(a.title) || match(a.text)))
-          .map((a) => [a.title, '#library']),
+          .map((a) => [a.title, '#library', a]),
       ]) {
         const a = document.createElement('a');
         a.textContent = title;
         a.href = view;
         if (view === '#library') {
-          a.onclick = () => library(title);
+          a.onclick = (event) => {
+            if (!event.ctrlKey && !event.metaKey && !event.shiftKey)
+              library(article);
+          };
         } else {
           a.target = '_blank';
           a.rel = 'noopener noreferrer';

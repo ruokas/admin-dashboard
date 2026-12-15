@@ -113,11 +113,14 @@ export function renderMonth(container, tasks, selected, today, select) {
     if (day.slice(0, 7) !== selected.slice(0, 7)) btn.className = 'outside';
     if (day === today) btn.setAttribute('aria-current', 'date');
     btn.setAttribute('aria-pressed', String(day === selected));
-    btn.setAttribute('aria-label', day + ' · darbų ' + items.length);
+    const pending = items.filter((t) => !t.done).length;
+    btn.setAttribute(
+      'aria-label',
+      day + ' · darbų ' + items.length + ' · nebaigta ' + pending,
+    );
     if (items.length) {
-      const pending = items.filter((t) => !t.done);
-      const count = node(btn, 'b', pending.length ? items.length : '✓');
-      if (pending.length && day < today) count.className = 'late';
+      const count = node(btn, 'b', pending || '✓');
+      if (pending && day < today) count.className = 'late';
       btn.title = items.map((t) => t.title).join('\n');
     }
     btn.onclick = () => select(day);

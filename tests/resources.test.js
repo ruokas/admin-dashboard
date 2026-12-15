@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { workload, parseSystems } from '../resources.js';
+import {
+  workload,
+  parseSystems,
+  detachSystems,
+  systemAddress,
+} from '../resources.js';
 
 test('Savaitės apkrova apima septynias dienas ir tik neatliktus darbus', () => {
   const { counts, days } = workload(
@@ -35,4 +40,37 @@ test('Importuojant praleidžiamos netinkamos schemos, prisijungimo duomenys ir n
   );
   assert.equal(rows.length, 5);
   assert.ok(rows.every((row) => row.error));
+});
+
+test('Pašalinus sistemą darbai ir instrukcijos lieka be pasenusios nuorodos', () => {
+  const workspace = {
+    groups: [{ items: [{ id: 'b' }] }],
+    tasks: [
+      { id: 't', systemId: 'a', done: true },
+      { id: 'u', systemId: 'b' },
+    ],
+    articles: [{ title: 'Gairės', systemId: 'a' }, { title: 'Kita' }],
+  };
+  detachSystems(workspace, [{ id: 'a' }, { id: 'b' }]);
+  assert.deepEqual(workspace.tasks, [
+    { id: 't', done: true },
+    { id: 'u', systemId: 'b' },
+  ]);
+  assert.deepEqual(workspace.articles, [
+    { title: 'Gairės' },
+    { title: 'Kita' },
+  ]);
+});
+
+test('Sistemos URL sutampa po normalizavimo, o skirtingos skiltys lieka atskiros', () => {
+  const known = new Set(['https://example.org/#tasks']);
+  assert.equal(
+    systemAddress('https://EXAMPLE.org#tasks', known).error,
+    'Pasikartojantis adresas',
+  );
+  assert.equal(systemAddress('https://example.org/#board', known).error, '');
+  assert.equal(
+    systemAddress('https://user@example.org/', known).error,
+    'Netinkamas adresas',
+  );
 });

@@ -4,11 +4,12 @@ import { setupOverview } from './overview.js';
 import {
   drawReport,
   setupImport,
+  systemAddress,
   setupLibrary,
   setupDirectory,
   systemShortcut,
 } from './resources.js';
-import { periods, transition, stageOf } from './planner.js';
+import { periods, transition, stageOf, nextDue } from './planner.js';
 import { renderMonth, renderLanes, downloadCalendar } from './planner-ui.js';
 import { setupSpaces } from './workspaces.js';
 import { I } from './icons.js';
@@ -233,6 +234,8 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
   function selectDay(day) {
     selected = day;
     date.value = day;
+    if (location.hash === '#calendar')
+      history.replaceState({ ...history.state, edDay: day }, '');
   }
   const updateOverview = setupOverview(root, read, save, (day) => {
     selectDay(day);
@@ -261,7 +264,6 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
     button.onclick = run;
     return button;
   }
-  let libraryQuery = '';
   const routes = setupRoutes({
     hub: root,
     read,
@@ -275,8 +277,9 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
       selectDay(localDay());
       location.hash = 'calendar';
     },
-    library: (title) => {
-      libraryQuery = title;
+    library: (entry) => {
+      requestedSystem = '';
+      requestedEntry = entry;
     },
   });
   function save(target) {
@@ -289,7 +292,9 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
     $('#plannerMessage').textContent = '';
     const query = search.value.trim().toLocaleLowerCase('lt');
     const matches = (text) =>
-      String(text).toLocaleLowerCase('lt').includes(query);
+      String(text ?? '')
+        .toLocaleLowerCase('lt')
+        .includes(query);
     const all = Array.isArray(read().tasks)
       ? read().tasks.filter(
           (t) => t && typeof t.title === 'string' && typeof t.due === 'string',
@@ -301,11 +306,17 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
       return;
     }
     const section = query ? 'search' : view === 'tasks' ? layout : view;
+    const allLinks = catalog(read().groups);
+    const systemById = new Map(
+      allLinks
+        .filter((link) => link.item.id)
+        .map((link) => [link.item.id, link]),
+    );
     const prioritizeOpen = section === 'tasks';
     const tasks = all
       .filter((t) =>
         query
-          ? matches(t.title)
+          ? matches(t.title) || matches(systemById.get(t.systemId)?.item.title)
           : view === 'tasks' || t.due === today || (!t.done && t.due < today),
       )
       .sort(
@@ -313,12 +324,6 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
           (prioritizeOpen ? Number(!!a.done) - Number(!!b.done) : 0) ||
           a.due.localeCompare(b.due),
       );
-    const allLinks = catalog(read().groups);
-    const systemById = new Map(
-      allLinks
-        .filter((link) => link.item.id)
-        .map((link) => [link.item.id, link]),
-    );
     root.dataset.section = section;
     $('#planTask').hidden = !!query || view !== 'tasks';
     $('#openLanes').hidden = section !== 'analytics';
@@ -417,7 +422,9 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
         heading,
         day.toLocaleDateString('lt-LT', { weekday: 'long', timeZone: 'UTC' }) +
           ' · Darbų ' +
-          visible.length,
+          visible.length +
+          ' · Nebaigta ' +
+          visible.filter((t) => !t.done).length,
       );
     }
     const list = $('#tasksList');
@@ -614,17 +621,23 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
   };
   $('#addSystem').onclick = () => dialog.showModal();
   $('#newSystem button').onclick = () => dialog.close();
+  $('#newSystem').oninput = (e) => e.target.setCustomValidity('');
   $('#newSystem').onsubmit = (e) => {
     e.preventDefault();
     const { title, url } = e.target.elements;
-    if (
-      !title.value.trim() ||
-      !catalog([{ items: [{ url: url.value }] }]).length
-    ) {
-      alert('Įveskite pavadinimą ir HTTP arba HTTPS adresą.');
+    if (!title.value.trim()) {
+      title.setCustomValidity('Įrašykite pavadinimą.');
+      title.reportValidity();
       return;
     }
-    addSystems([{ title: title.value.trim(), url: url.value }]);
+    const known = new Set(catalog(read().groups).map((link) => link.url.href));
+    const row = systemAddress(url.value, known);
+    if (row.error) {
+      url.setCustomValidity(row.error);
+      url.reportValidity();
+      return;
+    }
+    addSystems([{ title: title.value.trim(), url: row.url }]);
     e.target.reset();
     dialog.close();
   };
@@ -656,6 +669,7 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
         icon: '',
       })),
     );
+    selectedItem = group.items[0];
     search.value = '';
     if (view !== 'systems') location.hash = 'systems';
     save();
@@ -673,7 +687,12 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
     layout = ['kanban', 'calendar'].includes(hash) ? hash : 'tasks';
     view = layout !== 'tasks' ? 'tasks' : views.has(hash) ? hash : 'routes';
     quick.setAttribute('aria-expanded', 'false');
-    date.value = layout === 'calendar' ? selected : localDay();
+    if (layout === 'calendar') {
+      const day = history.state?.edDay;
+      selectDay(
+        typeof day === 'string' && nextDue(day, 'daily') ? day : selected,
+      );
+    } else date.value = localDay();
     const board = view === 'board';
     syncThemeIcon();
     routes.activate(view === 'routes');
@@ -687,8 +706,7 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
     document.body.classList.toggle('hub-active', !board);
     document.body.scrollTop = 0;
     window.scrollTo(0, 0);
-    search.value = view === 'library' ? libraryQuery : '';
-    libraryQuery = '';
+    search.value = '';
     for (const a of root.querySelectorAll('nav a')) {
       if (a.hash === '#' + view) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
@@ -715,6 +733,22 @@ export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
   window.setInterval(checkDate, 60000);
   document.addEventListener('visibilitychange', checkDate);
   search.oninput = draw;
+  // Same-hash links do not fire hashchange. Let them exit global search too.
+  root.addEventListener('click', (event) => {
+    const link = event.target.closest('a[href^="#"]');
+    if (
+      link &&
+      link.hash === location.hash &&
+      search.value &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.shiftKey &&
+      !event.altKey
+    ) {
+      event.preventDefault();
+      route();
+    }
+  });
   window.addEventListener('hashchange', route);
   window.addEventListener('keydown', (e) => {
     if (

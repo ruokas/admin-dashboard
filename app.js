@@ -1,5 +1,6 @@
 import { currentSpace } from './workspaces.js';
-import { startHub } from './hub.js';
+import { detachSystems, systemAddress } from './resources.js';
+import { catalog, startHub } from './hub.js';
 import { connectWorkspace } from './workspace-store.js';
 import { render, updateEditingUI, toSheetEmbed } from './render.js';
 import { SIZE_MAP, sizeFromWidth, sizeFromHeight } from './sizes.js';
@@ -1290,15 +1291,24 @@ async function removeGroup(gid) {
   if (index === -1) return;
   const el = findGroupElementById(gid);
   await animateLeaveElement(el);
-  state.groups.splice(index, 1);
+  const [removed] = state.groups.splice(index, 1);
+  detachSystems(state, removed.items || []);
   persistState();
   renderAll();
+}
+
+function systemValidation(group, current) {
+  if (!group.hubSystems) return;
+  const known = new Set(catalog(state.groups)
+    .filter(({ item }) => item !== current)
+    .map(({ url }) => url.href));
+  return (value) => systemAddress(value, known).error;
 }
 
 async function addItem(gid) {
   const g = state.groups.find((x) => x.id === gid);
   if (!g) return;
-  const data = await itemFormDialog(T, { type: 'link' });
+  const data = await itemFormDialog(T, { type: 'link' }, systemValidation(g));
   if (!data) return;
   if (data.type === 'sheet') {
     const conv = toSheetEmbed(data.url);
@@ -1343,7 +1353,7 @@ async function editItem(gid, iid) {
   if (!g) return;
   const it = g.items.find((x) => x.id === iid);
   if (!it) return;
-  const data = await itemFormDialog(T, it);
+  const data = await itemFormDialog(T, it, systemValidation(g, it));
   if (!data) return;
   if (data.type === 'sheet') {
     const conv = toSheetEmbed(data.url);
@@ -1391,7 +1401,7 @@ async function removeItem(gid, iid) {
   if (idx === -1) return;
   const el = findItemElement(gid, iid);
   await animateLeaveElement(el);
-  g.items.splice(idx, 1);
+  detachSystems(state, g.items.splice(idx, 1));
   persistState();
   renderAll();
 }

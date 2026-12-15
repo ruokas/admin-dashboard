@@ -82,6 +82,39 @@ export function drawReport(root, tasks, today, openDay) {
   }
 }
 
+// Removing a shortcut must leave its tasks and articles available without a stale link.
+export function detachSystems(workspace, removed) {
+  const ids = new Set(removed.map((item) => item.id).filter(Boolean));
+  for (const group of workspace.groups) {
+    for (const item of group.items || []) ids.delete(item.id);
+  }
+  for (const entry of [
+    ...(workspace.tasks || []),
+    ...(workspace.articles || []),
+  ]) {
+    if (ids.has(entry?.systemId)) delete entry.systemId;
+  }
+}
+
+export function systemAddress(raw, known) {
+  let url;
+  try {
+    url = new URL(raw);
+  } catch {
+    return { error: 'Netinkamas adresas' };
+  }
+  if (
+    !['https:', 'http:'].includes(url.protocol) ||
+    url.username ||
+    url.password
+  )
+    return { error: 'Netinkamas adresas' };
+  return {
+    url: url.href,
+    error: known.has(url.href) ? 'Pasikartojantis adresas' : '',
+  };
+}
+
 export function parseSystems(input, existing) {
   const known = new Set(existing.map(({ url }) => url.href));
   const rows = [];
@@ -89,25 +122,11 @@ export function parseSystems(input, existing) {
     if (!line.trim()) continue;
     const fields = line.split('\t').map((s) => s.trim());
     const [title, raw] = fields;
-    let url;
-    try {
-      url = new URL(raw);
-    } catch {
-      /* Return an inline validation error below. */
-    }
-    let error = '';
+    const row = { title, ...systemAddress(raw, known) };
     if (fields.length !== 2 || !title || title.length > 100)
-      error = 'Patikrinkite abu stulpelius';
-    else if (
-      !url ||
-      !['https:', 'http:'].includes(url.protocol) ||
-      url.username ||
-      url.password
-    )
-      error = 'Netinkamas adresas';
-    else if (known.has(url.href)) error = 'Pasikartojantis adresas';
-    else known.add(url.href);
-    rows.push({ title, url: url?.href, error });
+      row.error = 'Patikrinkite abu stulpelius';
+    if (!row.error) known.add(row.url);
+    rows.push(row);
   }
   return rows;
 }
