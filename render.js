@@ -370,14 +370,14 @@ function cleanupIntrinsicState(cardEl) {
     state.observers.forEach((disconnect) => {
       try {
         disconnect();
-      } catch {}
+      } catch { /* Continue teardown even if a cleanup callback fails. */ }
     });
     state.observers = [];
   }
   if (state.removalCleanup) {
     try {
       state.removalCleanup();
-    } catch {}
+    } catch { /* Continue teardown even if a cleanup callback fails. */ }
     state.removalCleanup = null;
   }
   intrinsicPendingCards.delete(cardEl);
@@ -410,7 +410,7 @@ function ensureIntrinsicState(cardEl, innerEl = findCardInnerElement(cardEl)) {
       state.observers.forEach((disconnect) => {
         try {
           disconnect();
-        } catch {}
+        } catch { /* Continue teardown even if a cleanup callback fails. */ }
       });
     }
     state.observers = [];
@@ -724,7 +724,7 @@ function initResizeHandles(cardEl) {
     if (activeResize && activeResize.el === cardEl && cardEl.releasePointerCapture) {
       try {
         cardEl.releasePointerCapture(activeResize.pointerId);
-      } catch {}
+      } catch { /* The pointer may already have been released. */ }
     }
     cardEl.removeEventListener('pointermove', handlePointerMove);
     cardEl.removeEventListener('pointerup', handlePointerUp);
@@ -742,7 +742,7 @@ function initResizeHandles(cardEl) {
     if (cardEl.setPointerCapture && Number.isFinite(event.pointerId)) {
       try {
         cardEl.setPointerCapture(event.pointerId);
-      } catch {}
+      } catch { /* Continue resizing if capture is unavailable. */ }
     }
     cardEl.addEventListener('pointermove', handlePointerMove);
     cardEl.addEventListener('pointerup', handlePointerUp);
@@ -785,7 +785,7 @@ function setupMinSizeWatcher(cardEl, innerEl) {
   if (state.removalCleanup) {
     try {
       state.removalCleanup();
-    } catch {}
+    } catch { /* Continue teardown even if a cleanup callback fails. */ }
     state.removalCleanup = null;
   }
 
@@ -794,7 +794,7 @@ function setupMinSizeWatcher(cardEl, innerEl) {
     if (state.removalCleanup) {
       try {
         state.removalCleanup();
-      } catch {}
+      } catch { /* Continue teardown even if a cleanup callback fails. */ }
       state.removalCleanup = null;
     }
     const removalObserver = new MutationObserver(() => {

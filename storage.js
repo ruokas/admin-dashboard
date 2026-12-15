@@ -1,6 +1,9 @@
 import { SIZE_MAP, sizeFromWidth, sizeFromHeight } from './sizes.js';
 
-const STORAGE_KEY = 'ed_dashboard_lt_v1';
+export function storageKey(space = 'main') {
+  const base = 'ed_dashboard_lt_v1';
+  return space === 'main' ? base : base + ':' + space;
+}
 const NOTE_DEFAULT_COLOR = '#fef08a';
 const NOTE_DEFAULT_FONT = 20;
 const NOTE_DEFAULT_PADDING = 20;
@@ -97,9 +100,18 @@ function resolveSizeMetadata(width, height) {
   };
 }
 
-export function load() {
+export function load(space) {
   try {
-    const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '');
+    const raw = localStorage.getItem(storageKey(space));
+    return raw === null ? null : decodeWorkspace(raw);
+  } catch {
+    return null;
+  }
+}
+
+export function decodeWorkspace(raw) {
+    const data = JSON.parse(raw);
+    if (!Array.isArray(data?.groups)) throw new Error('Netinkama erdvės struktūra');
     if (data && Array.isArray(data.groups)) {
       const groups = Array.isArray(data.groups) ? [...data.groups] : [];
 
@@ -357,16 +369,13 @@ export function load() {
       if (typeof data.remindersPos !== 'number') data.remindersPos = 0;
     }
     return data;
-  } catch (e) {
-    return null;
-  }
 }
 
-export function save(state) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+export function save(state, space) {
+  localStorage.setItem(storageKey(space), JSON.stringify(state));
 }
 
-export function seed() {
+export function emptyWorkspace() {
   const defaultWSize = sizeFromWidth(DEFAULT_CARD_WIDTH);
   const defaultHSize = sizeFromHeight(DEFAULT_CARD_HEIGHT);
   const defaultDims = normalizeDimensionPair(
@@ -402,7 +411,12 @@ export function seed() {
     icon: '',
     iconImage: '',
   };
-  save(data);
+  return data;
+}
+
+export function seed(space) {
+  const data = emptyWorkspace();
+  save(data, space);
   return data;
 }
 

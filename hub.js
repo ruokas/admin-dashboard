@@ -1,0 +1,507 @@
+import { account } from './connection.js';
+import { setupOverview } from './overview.js';
+import { drawReport, setupImport, setupLibrary } from './resources.js';
+import { periods, transition, stageOf } from './planner.js';
+import { renderMonth, renderLanes, downloadCalendar } from './planner-ui.js';
+import { setupSpaces } from './workspaces.js';
+import { I } from './icons.js';
+import { getActiveTheme } from './theme-utils.js';
+
+const views = new Map([
+  ['overview', ['Apžvalga', I.home]],
+  ['tasks', ['Darbai', I.clipboard]],
+  ['systems', ['Sistemos', I.globe]],
+  ['library', ['Žinių bazė', I.book]],
+  ['analytics', ['Analitika', I.chart]],
+  ['board', ['Skydelis', I.table]],
+]);
+
+function localDay(date = new Date()) {
+  return new Date(date - date.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 10);
+}
+
+export function catalog(groups) {
+  return groups.flatMap((group) =>
+    (group.items || []).flatMap((item) => {
+      try {
+        const url = new URL(item.url);
+        if (!['https:', 'http:'].includes(url.protocol)) return [];
+        return [{ item, group, url }];
+      } catch {
+        return [];
+      }
+    }),
+  );
+}
+
+export function startHub({ space, read, commit, showBoard, toggleTheme, uid }) {
+  const root = document.querySelector('#hub');
+  const repeatOptions = Object.entries(periods)
+    .map(([v, name]) => `<option value="${v}">${name}</option>`)
+    .join('');
+  root.innerHTML = `
+  <aside>
+    <a class="brand" href="#overview"><svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true">
+      <path fill="#007776" d="M0 26 18 14 36 26 18 38Z"/>
+      <path fill="#40ada6" opacity=".85" d="M0 19 18 7 36 19 18 31Z"/>
+      <path fill="#91dcd3" opacity=".85" d="M0 12 18 0 36 12 18 24Z"/></svg>ED Hub</a>
+    <button id="spacePicker" aria-haspopup="dialog" title="Darbo erdvės">${I.folder}<span></span>${I.arrowDown}</button>
+    <nav>${Array.from(views, ([key, [title, icon]]) => `<a href="#${key}">${icon}${title}</a>`).join('')}</nav>
+    <small>Saugoma šioje naršyklėje</small>
+  </aside>
+  <div class="workspace">
+    <div class="bar">
+      <label><svg class="icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+        <input type="search" aria-label="Ieškoti darbų, sistemų ir žinių" placeholder="Ieškoti darbų, sistemų ir žinių…"><kbd>Ctrl K</kbd></label>
+      <button id="alerts" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 14 0c0 5 2 6 2 7H3c0-1 2-2 2-7M10 20q2 3 4 0"/></svg><b></b></button>
+      <button id="mode" aria-label="Keisti temą"></button>
+    </div>
+    <main>
+      <div class="overviewHeading"><h1></h1><button id="customize" aria-haspopup="dialog">${I.pencil} Pritaikyti</button></div><div class="today">${I.calendar}<time></time></div>
+      <div class="stats"></div>
+      <div id="report" class="panels" hidden></div>
+      <div class="panels" id="contentPanels">
+        <section id="day">
+          <h2>${I.clipboard}<span>Dienos darbai</span><a href="#tasks">Visi darbai →</a></h2>
+          <div id="plannerTools">
+            <div><a href="#tasks">Sąrašas</a><a href="#kanban">Lenta</a><a href="#calendar">Kalendorius</a></div>
+            <button id="ics" title="Eksportuoti visus aktyvius darbus kaip visos dienos įvykius">${I.calendar} Eksportuoti .ics</button>
+          </div>
+          <div id="planner"></div>
+          <div id="tasksList"></div>
+          <form id="newTask">
+            <input required maxlength="160" aria-label="Naujas darbas" placeholder="Įrašykite naują darbą…">
+            <input type="date" required aria-label="Terminas">
+            <select aria-label="Kartojimas" name="period">${repeatOptions}</select>
+            <button aria-label="Pridėti darbą">${I.plus}</button>
+          </form>
+          <small id="plannerMessage" role="status"></small>
+        </section>
+        <section id="directory">
+          <h2>${I.globe} Sistemos <a href="#systems">Visos sistemos →</a></h2>
+          <button id="importSystems">${I.table} Importuoti iš skaičiuoklės</button>
+          <div id="linksList"></div>
+          <button id="addSystem">${I.plus} Pridėti sistemą</button>
+        </section>
+        <section id="library">
+          <h2>${I.book} Žinių bazė</h2>
+          <select aria-label="Filtruoti pagal sistemą" id="libraryFilter"></select>
+          <div id="articles"></div>
+          <button id="addArticle">${I.plus} Naujas įrašas</button>
+        </section>
+      </div>
+    </main>
+  </div>
+  <dialog aria-labelledby="newTitle">
+    <form id="newSystem">
+      <h2 id="newTitle">Nauja sistema</h2>
+      <label>Pavadinimas<input name="title" maxlength="100" required></label>
+      <label>Adresas<input name="url" type="url" placeholder="https://" required></label>
+      <div><button type="button">Atšaukti</button><button>Išsaugoti</button></div>
+    </form>
+  </dialog>
+  <dialog id="taskEditor" aria-labelledby="editTaskHeading">
+    <form>
+      <h2 id="editTaskHeading">Redaguoti darbą</h2>
+      <label>Pavadinimas<input name="taskName" maxlength="160" required pattern=".*\\S.*"></label>
+      <label>Terminas<input name="due" type="date" required></label>
+      <label>Kartojimas<select name="period">${repeatOptions}</select></label>
+      <small id="repeatHelp"></small>
+      <div><button type="button">Atšaukti</button><button>Išsaugoti</button></div>
+    </form>
+  </dialog>`;
+  const $ = (sel) => root.querySelector(sel);
+  const search = $('input[type=search]');
+  const date = $('input[type=date]');
+  const dialog = $('#newSystem').closest('dialog');
+  const editor = $('#taskEditor');
+  const editForm = editor.querySelector('form');
+  editor.querySelector('button').onclick = () => editor.close();
+  function editTask(task) {
+    const { taskName, due, period } = editForm.elements;
+    taskName.value = task.title;
+    due.value = task.due;
+    period.value = task.period || 'none';
+    period.disabled = !!task.nextId || !!task.done;
+    $('#repeatHelp').textContent = task.nextId
+      ? 'Kitas darbas jau sukurtas. Kartojimą keiskite būsimame darbe.'
+      : task.done
+        ? 'Norėdami nustatyti kartojimą, grąžinkite darbą į aktyvius.'
+        : 'Pažymėjus darbą atliktu, sukuriamas kitas kartojamos užduoties terminas.';
+    editForm.onsubmit = (event) => {
+      event.preventDefault();
+      task.title = taskName.value.trim();
+      if (task.due !== due.value || task.period !== period.value)
+        delete task.anchor;
+      task.due = due.value;
+      if (!period.disabled) task.period = period.value;
+      if (layout === 'calendar') selectDay(task.due);
+      editor.close();
+      if (view === 'overview' && task.due > localDay()) location.hash = 'tasks';
+      save();
+    };
+    editor.showModal();
+  }
+  if (account) $('aside small').textContent = 'SQLite · ' + account.login;
+  setupSpaces(root, space, read);
+  const drawLibrary = setupLibrary(
+    root,
+    read,
+    () => {
+      search.value = '';
+      if (view !== 'library') location.hash = 'library';
+      save();
+    },
+    uid,
+  );
+  $('#libraryFilter').onchange = draw;
+  setupImport(root, () => catalog(read().groups), addSystems);
+  date.value = localDay();
+  let view;
+  let requestedSystem;
+  let layout = 'tasks';
+  let selected = localDay();
+  function selectDay(day) {
+    selected = day;
+    date.value = day;
+  }
+  const updateOverview = setupOverview(root, read, save, (day) => {
+    selectDay(day);
+    if (location.hash === '#calendar') route();
+    else location.hash = 'calendar';
+  });
+  function move(task, status) {
+    const next = transition(read().tasks, task, status, uid);
+    save();
+    if (next)
+      $('#plannerMessage').textContent =
+        'Kitas darbas suplanuotas ' + next.due + '.';
+  }
+  $('#ics').onclick = () => downloadCalendar(read().tasks || [], space);
+  function element(tag, parent, text) {
+    const node = document.createElement(tag);
+    if (text != null) node.textContent = text;
+    parent.append(node);
+    return node;
+  }
+  function action(row, icon, title, run) {
+    const button = element('button', row);
+    button.innerHTML = icon;
+    button.title = title;
+    button.setAttribute('aria-label', title);
+    button.onclick = run;
+    return button;
+  }
+  function save() {
+    commit();
+    draw();
+  }
+  function draw() {
+    const today = localDay();
+    $('#plannerMessage').textContent = '';
+    const query = search.value.trim().toLocaleLowerCase('lt');
+    const matches = (text) =>
+      String(text).toLocaleLowerCase('lt').includes(query);
+    const all = Array.isArray(read().tasks)
+      ? read().tasks.filter(
+          (t) => t && typeof t.title === 'string' && typeof t.due === 'string',
+        )
+      : [];
+    const tasks = all
+      .filter((t) =>
+        query
+          ? matches(t.title)
+          : view === 'tasks' || t.due === today || (!t.done && t.due < today),
+      )
+      .sort((a, b) => a.due.localeCompare(b.due));
+    const allLinks = catalog(read().groups);
+    const links = allLinks
+      .filter(({ group, item }) =>
+        matches([group.name, item.title, item.note, item.url].join(' ')),
+      )
+      .sort((a, b) => Number(!!b.item.pinned) - Number(!!a.item.pinned));
+    $('h1').textContent = query ? 'Paieškos rezultatai' : views.get(view)[0];
+    $('time').textContent = new Date().toLocaleDateString('lt-LT', {
+      dateStyle: 'full',
+    });
+    $('#mode').innerHTML = getActiveTheme() === 'light' ? I.moon : I.sun;
+    const stats = $('.stats');
+    stats.replaceChildren();
+    stats.hidden = !!query || view === 'library' || view === 'systems';
+    const reporting = view === 'analytics' && !query;
+    $('#report').hidden = !reporting;
+    $('#contentPanels').hidden = reporting;
+    if (reporting) {
+      drawReport($('#report'), all, today, (day) => {
+        selectDay(day);
+        location.hash = 'calendar';
+      });
+    }
+    $('#library').hidden = !query && view !== 'library';
+    $('#day').hidden = !query && !['tasks', 'overview'].includes(view);
+    $('#directory').hidden = !query && !['systems', 'overview'].includes(view);
+    updateOverview(all, today, view === 'overview' && !query);
+    if (!$('#library').hidden) {
+      drawLibrary(allLinks, matches, !!query, requestedSystem);
+      requestedSystem = undefined;
+    }
+    $('#importSystems').hidden = view !== 'systems' || !!query;
+    const open = all.filter((t) => !t.done);
+    for (const [name, count, icon] of [
+      ['Aktyvūs darbai', open.length, I.clipboard],
+      ['Šiandien', open.filter((t) => t.due === today).length, I.calendar],
+      ['Vėluoja', open.filter((t) => t.due < today).length, I.alert],
+    ]) {
+      const metric = element('div', stats);
+      element('i', metric).innerHTML = icon;
+      const label = element('span', metric, name);
+      element('strong', label, count);
+    }
+    $('#day h2 span').textContent =
+      query || view === 'tasks' ? 'Darbai' : 'Dienos darbai';
+    $('#day h2 a').hidden = view === 'tasks' && !query;
+    $('#directory h2 a').hidden = view === 'systems' && !query;
+    const planning = view === 'tasks' && !query;
+    $('#plannerTools').hidden = !planning;
+    $('#ics').disabled = !open.length;
+    for (const a of root.querySelectorAll('#plannerTools a')) {
+      if (a.hash === '#' + layout) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    }
+    const planner = $('#planner');
+    const lanes = planning && layout === 'kanban';
+    const month = planning && layout === 'calendar';
+    planner.replaceChildren();
+    planner.className = lanes ? 'lanes' : '';
+    planner.hidden = !lanes && !month;
+    if (lanes) renderLanes(planner, tasks, today, move, editTask);
+    if (month)
+      renderMonth(planner, tasks, selected, today, (day) => {
+        selectDay(day);
+        draw();
+      });
+    const visible = month ? tasks.filter((t) => t.due === selected) : tasks;
+    const list = $('#tasksList');
+    list.hidden = lanes;
+    list.replaceChildren();
+    if (!visible.length)
+      element(
+        'p',
+        list,
+        query
+          ? 'Darbų nerasta.'
+          : view === 'tasks'
+            ? month
+              ? 'Šią dieną darbų nėra.'
+              : 'Darbų dar nėra.'
+            : 'Šiandien suplanuotų darbų nėra.',
+      );
+    for (const task of lanes ? [] : visible) {
+      const row = element('div', list);
+      const label = element('label', row);
+      const box = element('input', label);
+      box.type = 'checkbox';
+      box.checked = !!task.done;
+      box.onchange = () => {
+        move(task, box.checked ? 'done' : 'todo');
+      };
+      element(task.done ? 's' : 'span', label, task.title);
+      const overdue = !task.done && task.due < today;
+      const due = element(
+        'small',
+        row,
+        overdue
+          ? 'Vėluoja · ' + task.due
+          : task.due === today
+            ? 'Šiandien'
+            : task.due,
+      );
+      if (stageOf(task) === 'doing') due.prepend('Vykdoma · ');
+      if (periods[task.period] && task.period !== 'none' && !task.nextId)
+        due.append(' · ' + periods[task.period]);
+      if (overdue) due.className = 'late';
+      action(row, I.pencil, 'Redaguoti darbą ' + task.title, () =>
+        editTask(task),
+      );
+      action(row, I.trash, 'Pašalinti darbą ' + task.title, () => {
+        if (confirm('Pašalinti darbą „' + task.title + '“?')) {
+          read().tasks = all.filter((t) => t !== task);
+          save();
+        }
+      });
+    }
+    const directory = $('#linksList');
+    directory.replaceChildren();
+    if (!links.length)
+      element(
+        'p',
+        directory,
+        query
+          ? 'Sistemų nerasta.'
+          : 'Pridėkite pirmą nuorodą arba importuokite skydelį.',
+      );
+    const related = new Set(
+      Array.isArray(read().articles)
+        ? read().articles.map((a) => a?.systemId)
+        : [],
+    );
+    for (const { item, url } of links.slice(
+      0,
+      view === 'overview' && !query ? 5 : links.length,
+    )) {
+      const row = element('div', directory);
+      const link = element('a', row);
+      link.href = url.href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      element('i', link).innerHTML = I.arrowUpRight;
+      const name = element('span', link, item.title || url.hostname);
+      element('small', name, url.hostname);
+      if (item.id && related.has(item.id)) {
+        action(
+          row,
+          I.book,
+          'Žinių bazė · ' + (item.title || url.hostname),
+          () => {
+            requestedSystem = item.id;
+            if (view === 'library') route();
+            else location.hash = 'library';
+          },
+        );
+      }
+      const pin = action(
+        row,
+        I.star,
+        (item.pinned ? 'Atsegti ' : 'Prisegti ') + (item.title || url.hostname),
+        () => {
+          item.pinned = !item.pinned;
+          save();
+        },
+      );
+      pin.setAttribute('aria-pressed', String(!!item.pinned));
+    }
+  }
+  $('#newTask').onsubmit = (e) => {
+    e.preventDefault();
+    const input = $('#newTask input');
+    if (!input.value.trim()) return;
+    if (!Array.isArray(read().tasks)) read().tasks = [];
+    read().tasks.push({
+      id: uid(),
+      title: input.value.trim(),
+      due: date.value,
+      period: e.target.elements.period.value,
+      done: false,
+    });
+    input.value = search.value = '';
+    if (
+      (date.value > localDay() && view === 'overview') ||
+      !['tasks', 'overview'].includes(view)
+    )
+      location.hash = 'tasks';
+    e.target.elements.period.value = 'none';
+    if (layout === 'calendar') selectDay(date.value);
+    else date.value = localDay();
+    save();
+    input.focus();
+  };
+  $('#addSystem').onclick = () => dialog.showModal();
+  $('#newSystem button').onclick = () => dialog.close();
+  $('#newSystem').onsubmit = (e) => {
+    e.preventDefault();
+    const { title, url } = e.target.elements;
+    if (
+      !title.value.trim() ||
+      !catalog([{ items: [{ url: url.value }] }]).length
+    ) {
+      alert('Įveskite pavadinimą ir HTTP arba HTTPS adresą.');
+      return;
+    }
+    addSystems([{ title: title.value.trim(), url: url.value }]);
+    e.target.reset();
+    dialog.close();
+  };
+  function addSystems(items) {
+    let group = read().groups.find(
+      (g) => g.hubSystems && Array.isArray(g.items),
+    );
+    if (!group) {
+      group = {
+        id: uid(),
+        name: 'Sistemos',
+        hubSystems: true,
+        items: [],
+        width: 360,
+        height: 360,
+        wSize: 'md',
+        hSize: 'md',
+        color: '#007776',
+      };
+      read().groups.push(group);
+    }
+    group.items.unshift(
+      ...items.map(({ title, url }) => ({
+        type: 'link',
+        id: uid(),
+        title,
+        url,
+        note: '',
+        icon: '',
+      })),
+    );
+    search.value = '';
+    if (view !== 'systems') location.hash = 'systems';
+    save();
+  }
+  $('#mode').onclick = () => {
+    toggleTheme();
+    draw();
+  };
+  function route() {
+    const hash = location.hash.slice(1);
+    layout = ['kanban', 'calendar'].includes(hash) ? hash : 'tasks';
+    view = layout !== 'tasks' ? 'tasks' : views.has(hash) ? hash : 'overview';
+    date.value = layout === 'calendar' ? selected : localDay();
+    const board = view === 'board';
+    root.hidden = board;
+    document.body.classList.toggle('hub-active', !board);
+    document.body.scrollTop = 0;
+    window.scrollTo(0, 0);
+    search.value = '';
+    for (const a of root.querySelectorAll('nav a')) {
+      if (a.hash === '#' + view) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    }
+    if (board) {
+      showBoard();
+      return;
+    }
+    draw();
+  }
+  let lastDay = localDay();
+  function checkDate() {
+    const today = localDay();
+    if (today === lastDay) return;
+    if (date.value === lastDay && layout !== 'calendar') date.value = today;
+    lastDay = today;
+    if (!root.hidden) draw();
+  }
+  window.setInterval(checkDate, 60000);
+  document.addEventListener('visibilitychange', checkDate);
+  search.oninput = draw;
+  window.addEventListener('hashchange', route);
+  window.addEventListener('keydown', (e) => {
+    if (root.hidden || $('dialog[open]')) return;
+    if (
+      ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') ||
+      (e.key === '/' && e.target.tagName !== 'INPUT')
+    ) {
+      e.preventDefault();
+      search.focus();
+      search.select();
+    }
+  });
+  route();
+}

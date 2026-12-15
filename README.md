@@ -1,6 +1,42 @@
 # ED administratoriaus prietaisų skydas
 
-Statinis HTML + ES moduliais paremtas prietaisų skydas, skirtas greitam informacijos dalijimui ED skyriuje. Visas turinys saugomas naršyklėje, todėl sprendimą galima publikuoti per GitHub Pages ar bet kurią kitą statinių failų talpyklą.
+Statinis HTML + ES moduliais paremtas prietaisų skydas, skirtas greitam informacijos dalijimui ED skyriuje. Statiniu režimu visas turinys saugomas naršyklėje, todėl sprendimą galima publikuoti per GitHub Pages ar bet kurią kitą statinių failų talpyklą.
+
+## Pasirenkamas vietinis serveris
+
+Su Node.js 24 paleiskite `npm start`. Naršyklėje atverkite `http://127.0.0.1:3030` ir susikurkite bandomąją paskyrą. Šis režimas saugo erdves ir jų turinį faile `~/.ed-hub/hub.sqlite`. Sesija trunka iki 8 valandų. Atsijungimas yra darbo erdvių meniu. Nauji duomenys iš kito skirtuko matomi perkrovus. Atvira registracija skirta tik vietiniam bandymui. Nenaudokite šio serverio viešai ar jautriems duomenims. Statinis režimas lieka atskiras. [Perkėlimo į „Sites“ gairės](docs/sites.md).
+
+## ED Hub ir darbo erdvės
+
+- **Apžvalga** rodo šiandienos bei vėluojančius darbus ir iki penkių sistemų. Žvaigždute prisegtos nuorodos rodomos pirmiausia. Paiešką atveria `Ctrl+K` arba `/`.
+- **Darbai** leidžia keisti pavadinimus, terminus ir atlikimo būseną. Darbo terminas savaime nesukuria priminimo.
+- **Sistemos** rodo skydelio HTTP ir HTTPS nuorodas. Naujos nuorodos atsiranda skydelio grupėje „Sistemos“.
+- **Skydelis** atveria kortelių redaktorių. Grįžti į apžvalgą galima paspaudus „← ED Hub“.
+- Paspauskite **Mano erdvė** šalia logotipo, kad sukurtumėte, pervadintumėte, perjungtumėte ar eksportuotumėte erdvę. Norėdami atkurti kopiją saugiai, sukurkite tuščią erdvę ir joje pasirinkite **Skydelis → Redaguoti → Duomenys → Importuoti**. Importas pakeičia atvertos erdvės turinį.
+- Pagrindinė erdvė naudoja ankstesnį raktą `ed_dashboard_lt_v1`. Kitų erdvių raktai turi priesagą `:<id>`. Parametras `?space=<id>` pasirenka erdvę toje pačioje naršyklėje. Vien nuoroda duomenų neperduoda. Erdvės nesuteikia prieigos kontrolės. Priminimams palikite atitinkamą skirtuką atvertą.
+
+## Apžvalga ir pranešimai
+
+- **Apžvalga → Pritaikyti** leidžia paslėpti rodiklius, pasirinkti dienos darbus, sistemas ar žinių bazę ir pakeisti skilčių eilę. Nustatymai išlieka konkrečioje darbo erdvėje. Norėdami grąžinti pradinį vaizdą spauskite **Atkurti → Išsaugoti**.
+- Varpelio meniu rodo neatliktus darbus, kurių terminai jau praėjo, yra šiandien arba rytoj. Paspaudus pranešimą atsiveria atitinkama kalendoriaus diena. Pasikeitus terminui ar jo būsenai pranešimas vėl rodomas kaip neskaitytas. Tai programos vidiniai pranešimai.
+- Jei kitame skirtuke pakeista ta pati erdvė, prieš perkraudami atsisiųskite neišsaugotų pakeitimų kopiją. Jai peržiūrėti naudokite atskirą tuščią erdvę. Jei nepavyksta perskaityti pradinio JSON, išsaugokite pasiūlytą originalo kopiją.
+
+## Duomenų saugyklos sąsaja
+
+`workspace-store.js` darbo erdvės turiniui naudoja `browserStore(localStorage)`. Funkcija `openWorkspace` priima saugyklą su `read(space)` ir `write(space, raw, revision)` metodais. Skaitymas grąžina JSON tekstą `raw` (neradus įrašo – `null`) ir versiją `revision`. Įrašymas patikrina versiją ir grąžina naują. Adapteris gali naudoti asinchroninius metodus. Naršyklės versijų patikra nėra atominė. Serverio adapteris turėtų tikrinti prieigos teises ir versiją vienoje įrašymo operacijoje. Darbo erdvių pavadinimai bei tema vis dar saugomi atskirai naršyklėje.
+
+## Sistemos, žinių bazė ir analitika
+
+- **Sistemos → Importuoti iš skaičiuoklės**. Nukopijuokite du stulpelius be antraščių iš „Excel“ ar „Google Sheets“. Pirmame stulpelyje turi būti pavadinimas, antrame – HTTP arba HTTPS adresas. Peržiūrėkite, kurios eilutės bus praleistos, ir pasirinkite **Importuoti**. Vėlesni skaičiuoklės pakeitimai automatiškai neperkeliami.
+- **Žinių bazė → Naujas įrašas**. Išsaugokite instrukciją ir pasirinktinai susiekite ją su sistema. Knygos piktograma prie sistemos atveria jos įrašus. Bendra paieška apima įrašo pavadinimą, tekstą ir susietos sistemos pavadinimą.
+- **Analitika** rodo pasirinktos erdvės atliktų darbų dalį tarp visų įrašytų darbų. Septynių dienų diagrama skaičiuoja tik aktyvius darbus pagal jų terminą nuo šiandien. Pasirinkta diena atsiveria kalendoriuje.
+
+## Darbų planavimas
+
+- Skiltyje **Darbai** pasirinkite **Sąrašas**, **Lenta** arba **Kalendorius**. Lentoje kortelę galima vilkti į kitą stulpelį arba pakeisti būseną išskleidžiamajame sąraše. Paspaudę pavadinimą redaguosite darbą.
+- Kalendoriuje pasirinkite dieną, kad pamatytumėte jos darbus. Naujo darbo terminas automatiškai atitiks pasirinktą datą. Varnelė reiškia, kad visi tos dienos darbai atlikti.
+- Pasikartojantis darbas kitą terminą sukuria užbaigus dabartinį. Terminas skaičiuojamas nuo suplanuotos datos. Pakartotinai užbaigus tą patį darbą kopija nesukuriama. Norėdami sustabdyti kartojimą, redaguokite būsimą darbą ir pasirinkite **Nekartoti**.
+- **Eksportuoti .ics** atsisiunčia visus aktyvius šios erdvės darbus kaip visos dienos įvykius. Failą galima importuoti į kalendoriaus programą. Tai vienkartinė kopija, į kurią patenka tik jau sukurti terminai.
 
 ## Trumpai
 - Kortelės nuorodoms, grafiko įterpiniams, pastaboms ir priminimams su drag-and-drop bei rankenomis dydžiui keisti.

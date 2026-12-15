@@ -1,4 +1,6 @@
-import { load, save, seed } from './storage.js';
+import { currentSpace } from './workspaces.js';
+import { startHub } from './hub.js';
+import { connectWorkspace } from './workspace-store.js';
 import { render, updateEditingUI, toSheetEmbed } from './render.js';
 import { SIZE_MAP, sizeFromWidth, sizeFromHeight } from './sizes.js';
 import {
@@ -20,7 +22,6 @@ import {
   updateReminderFormState,
 } from './reminder-form-state.js';
 import {
-  REMINDER_MODE_NONE,
   REMINDER_MODE_DATETIME,
   REMINDER_MODE_MINUTES,
   parseReminderInput,
@@ -153,7 +154,10 @@ if (dataMenuBtn) {
   dataMenuBtn.setAttribute('aria-expanded', dataMenu?.dataset.open === '1' ? 'true' : 'false');
 }
 
-let state = load() || seed();
+const space = currentSpace();
+if (!space) throw new Error('Darbo erdvė nerasta');
+const workspace = await connectWorkspace(space);
+let state = workspace.initial;
 if (!Array.isArray(state.groups)) state.groups = [];
 if (!state.title) state.title = DEFAULT_TITLE;
 if (typeof state.icon !== 'string') state.icon = '';
@@ -1030,7 +1034,7 @@ function syncReminders() {
 
 function persistState() {
   normaliseReminderState();
-  save(state);
+  workspace.commit(state);
   syncReminders();
 }
 
@@ -1399,6 +1403,7 @@ function importJson(file) {
       const data = JSON.parse(reader.result);
       if (!data || !Array.isArray(data.groups))
         throw new Error(T.invalidImport);
+      if (!confirm('Importas pakeis visus atvertos erdvės darbus ir korteles. Tęsti?')) return;
       state = data;
       normaliseReminderState();
       const importedTitle =
@@ -1703,6 +1708,7 @@ function openAddMenuViaShortcut() {
 }
 
 document.addEventListener('keydown', (event) => {
+  if (document.body.classList.contains('hub-active')) return;
   if (event.defaultPrevented) return;
   const target = event.target instanceof HTMLElement ? event.target : null;
   if (isEditableTarget(target)) {
@@ -1837,4 +1843,19 @@ updateUI();
 
 window.addEventListener('error', (e) => {
   console.error('Klaida:', e.message);
+});
+
+startHub({
+  space,
+  read: () => state,
+  commit: () => {
+    persistState();
+    renderAll();
+  },
+  showBoard: () => {
+    if (editing) editBtn.click();
+    renderAll();
+  },
+  toggleTheme,
+  uid,
 });

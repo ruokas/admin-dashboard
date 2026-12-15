@@ -31,6 +31,7 @@ function activateEntry(entry, attempt = 0) {
   if (!entry?.data) return;
   if (typeof document === 'undefined') return;
   if (attempt > 5) return;
+  if (document.body?.classList.contains('hub-active')) location.hash = 'board';
   const data = entry.data;
   if (data.type === 'note') {
     const noteId = String(data.id || '');
