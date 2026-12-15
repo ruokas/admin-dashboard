@@ -73,11 +73,14 @@ export function setupSpaces(root, id, read) {
     <small>Duomenys saugomi tik šioje naršyklėje. Priminimai veikia, kol atvertas atitinkamos erdvės skirtukas.</small>`;
   root.append(dialog);
   if (account) {
-    dialog.querySelector(':scope > small').textContent =
-      'Duomenys saugomi vietiniame SQLite serveryje. Priminimams palikite atvertą skirtuką.';
+    dialog.querySelector(':scope > small').textContent = account.sites
+      ? 'Duomenys saugomi jūsų „Sites“ paskyroje (D1). Naudokite tik bandomuosius duomenis. Priminimams palikite atvertą skirtuką.'
+      : 'Duomenys saugomi vietiniame SQLite serveryje. Priminimams palikite atvertą skirtuką.';
     const logout = document.createElement('button');
     logout.id = 'logout';
-    logout.textContent = 'Atsijungti · ' + account.login;
+    logout.textContent = account.sites
+      ? 'Atsijungti nuo „Sites“'
+      : 'Atsijungti · ' + account.login;
     logout.onclick = () => {
       if (account.pending())
         return alert(

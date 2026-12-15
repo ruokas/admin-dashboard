@@ -1,3 +1,4 @@
+import { spaces as handleSpaces } from './spaces.js';
 /* eslint-env node */
 import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
@@ -175,49 +176,17 @@ export function createHub(filename) {
       );
       return send(res, 200, { ok: true });
     }
-    const match = path.match(/^\/api\/spaces\/(main|[a-f0-9-]{36})$/);
-    if (!match) fail(404);
-    const id = match[1];
-    if (method === 'GET') {
-      const record = query(
-        'SELECT raw, revision FROM spaces WHERE owner=? AND id=?',
-      ).get(user.id, id);
-      if (!record) fail(404);
-      return send(res, 200, record);
-    }
-    const body = await json(req);
-    if (method === 'PATCH' || method === 'POST') {
-      const name =
-        typeof body.name === 'string' ? body.name.trim().normalize() : '';
-      if (!name || name.length > 40) fail(400);
-      const sql =
-        method === 'POST'
-          ? 'INSERT OR IGNORE INTO spaces(name,slug,owner,id) VALUES(?,?,?,?)'
-          : 'UPDATE OR IGNORE spaces SET name=?,slug=? WHERE owner=? AND id=?';
-      const result = query(sql).run(
-        name,
-        name.toLocaleLowerCase('lt'),
-        user.id,
-        id,
-      );
-      if (!result.changes) fail(409);
-      return send(res, 200, { name });
-    }
-    if (method !== 'PUT') fail(405);
-    const { raw, revision } = body;
-    if (typeof raw !== 'string' || !Number.isSafeInteger(revision)) fail(400);
-    let data;
-    try {
-      data = JSON.parse(raw);
-    } catch {
-      fail(400);
-    }
-    if (!Array.isArray(data?.groups)) fail(400);
-    const result = query(
-      'UPDATE spaces SET raw=?,revision=revision+1 WHERE owner=? AND id=? AND revision=?',
-    ).run(raw, user.id, id, revision);
-    if (!result.changes) fail(409);
-    send(res, 200, { revision: revision + 1 });
+    const result = await handleSpaces(
+      {
+        first: (sql, ...args) => query(sql).get(...args),
+        run: (sql, ...args) => query(sql).run(...args).changes,
+      },
+      user.id,
+      path,
+      method,
+      () => json(req),
+    );
+    send(res, 200, result);
   }
   const server = createServer((req, res) =>
     handle(req, res).catch((err) => {

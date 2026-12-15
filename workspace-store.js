@@ -18,7 +18,12 @@ export function browserStore(storage) {
 
 // A backend reads {raw, revision} and returns the new revision on a successful
 // conditional write. Either operation may be asynchronous.
-export async function openWorkspace(space, backend, onStatus) {
+export async function openWorkspace(
+  space,
+  backend,
+  onStatus,
+  onWriting = () => {},
+) {
   const record = await backend.read(space);
   let initial;
   try {
@@ -35,6 +40,7 @@ export async function openWorkspace(space, backend, onStatus) {
   async function flush() {
     if (writing || !dirty) return;
     writing = true;
+    onWriting();
     try {
       while (dirty) {
         const snapshot = latest;
@@ -86,18 +92,28 @@ export async function connectWorkspace(space) {
     button.onclick = run;
     warning.append(button);
   }
+  function setState(text, state) {
+    const label = document.querySelector('#saveState');
+    if (!label) return;
+    label.dataset.state = state;
+    label.querySelector('span').textContent = text;
+  }
   function status(error, raw) {
+    if (error) setState('Neišsaugota', 'error');
+    else setState('Išsaugota', 'saved');
     warning.hidden = !error;
     warning.replaceChildren();
     if (!error) return;
     warning.textContent =
       error.message === 'conflict'
         ? 'Erdvė pakeista kitame skirtuke. Pakeitimai neišsaugoti. Atsisiųskite šio skirtuko kopiją prieš perkraudami.'
-        : error.status === 401
-          ? 'Sesija baigėsi. Atsisiųskite kopiją ir prisijunkite iš naujo.'
-          : account
-            ? 'Nepavyko išsaugoti pakeitimų serveryje. Patikrinkite ryšį ir duomenų dydį.'
-            : 'Nepavyko išsaugoti pakeitimų. Patikrinkite laisvą vietą naršyklėje.';
+        : error.status === 413
+          ? 'Erdvė per didelė. Atsisiųskite kopiją ir sumažinkite duomenų kiekį.'
+          : error.status === 401
+            ? 'Sesija baigėsi. Atsisiųskite kopiją ir prisijunkite iš naujo.'
+            : account
+              ? 'Nepavyko išsaugoti pakeitimų serveryje. Patikrinkite ryšį ir duomenų dydį.'
+              : 'Nepavyko išsaugoti pakeitimų. Patikrinkite laisvą vietą naršyklėje.';
     action('Atsisiųsti kopiją', () => download(raw));
     if (error.message !== 'conflict')
       action('Bandyti dar kartą', () => store.retry());
@@ -108,6 +124,7 @@ export async function connectWorkspace(space) {
       space,
       account || browserStore(localStorage),
       status,
+      () => setState('Saugoma…', 'pending'),
     );
   } catch (error) {
     document.body.replaceChildren(warning);

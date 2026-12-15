@@ -7,6 +7,7 @@
     "test": "node --test",
     "lint": "eslint .",
     "format": "prettier --write .",
+    "build:sites": "node server/build-sites.js",
     "start": "node server/server.js"
   },
   "keywords": [],

@@ -1,16 +1,17 @@
-# ED Hub perkėlimas į „Codex Sites“
+# ED Hub 2.0 „Sites“ aplinkoje
 
-Šiame pakete nėra paskelbtos svetainės, prisijungimo duomenų ar naudotojų duomenų. Prieš diegiant reikia patikrinti konkrečioje darbo srityje prieinamas „Sites“ funkcijas.
+Privati bandomoji versija skirta tik demonstraciniams duomenims. Prieigos prie svetainės suteikimas nesukuria bendros erdvės. Kiekvienas naudotojas mato tik savo įrašus. Organizacijų ir komandų teisių modelio nėra.
 
-## Ką tęsti „Sites“ aplinkoje
+## Veikimas
 
-1. Atverti projektą iš šio paketo. Pagrindinis statinės versijos failas yra `index.html`. JS moduliai ir stiliai naudojami be kompiliavimo. Patikrinti, kad platforma palaiko santykinius ES modulių kelius ir URL parametrą `space`.
-2. Nustatyti, kokią autentifikaciją ir duomenų saugyklą teikia platforma. Jei jos prieinamos, naudoti platformos tapatybę ir serverio patikrintas naudotojo teises. Vietinio `server/server.js` nereikėtų viešinti. Jo SQLite schema ir automatinis testas rodo, kokį veikimą reikia išsaugoti.
-3. Prieš įkeliant `app.js` iškviesti `configureAccount(backend)` iš `connection.js`. Vietinis pavyzdys yra `account.js`. Platformos adapteris turi grąžinti `login`, erdvių žemėlapį `names` su pagrindine erdve `main`, funkcijas `name(id, name)`, `logout()`, `read(id)` ir `write(id, raw, revision)`. Atnaujinti versijai skirtus tekstus `hub.js` ir `workspaces.js`. Tai projekto vidinė sąsaja. „Sites“ API pavadinimus reikia patikrinti pačioje platformoje.
-4. Kiekvieną įrašą susieti su autentifikuotu savininku ir erdve. Skaitymas grąžina `{raw, revision}`, kur `raw` yra JSON tekstas arba `null` naujai erdvei. Įrašymas turi atominiu būdu palyginti versiją ir grąžinti naują. Nesutapus versijoms perduoti `Error('conflict')`. Nenukreipti naudotojo į tuščią vietinę saugyklą, jei nutrūko ryšys.
-5. Patikrinti su dviem bandomosiomis paskyromis ir dviem naršyklėmis. Vienos paskyros darbai turi išlikti, kitos paskyros turi būti nematomi. Patikrinti pervadinimą, atsijungimą, pasenusių pakeitimų atmetimą, JSON eksporto ir importo ciklą.
-6. Patvirtinus prieigos ribas, iš senos naršyklės eksportuoti erdves atskirai. Kiekvieną kopiją importuoti į naują tuščią erdvę ir palyginti darbų, sistemų, kortelių ir žinių įrašų skaičius. Palikti originalias kopijas. Iki organizacijos leidimo naudoti tik demonstracinius duomenis.
+- Statinis „index.html“ naudoja naršyklės saugyklą. „npm start“ naudoja vietines paskyras ir SQLite. Šių režimų duomenys automatiškai neperkeliami.
+- „npm run build:sites“ iš esamų ES modulių ir stilių sukuria vieną Worker modulį „dist/server/index.js“. Vietinis registracijos serveris neįtraukiamas. „account.js“ prieš įkeldamas „app.js“ sukonfigūruoja paskyrą. Nutrūkus ryšiui siūloma bandyti dar kartą arba atsisiųsti neišsaugotą kopiją.
+- „server/sites.js“ skirtas tik „Sites“ tarpinei prieigai, kuri nustato oai-authenticated-user-id. Nepublikuoti tiesiogiai kaip atskiro Worker. X-ED-User saugo nuo pasikeitusios paskyros kitame skirtuke ir nesuteikia teisių.
+- „server/spaces.js“ aptarnauja SQLite ir D1. Turinys yra vienas JSON dokumentas erdvei. D1 variante riba 1 900 000 UTF-8 baitų. Sąlyginis UPDATE tikrina savininką, erdvę ir versiją. Pasenęs įrašas atmetamas (409). Pervadinimas nekeičia turinio versijos. Ankstesnės turinio versijos nekaupiamos.
+- „.openai/hosting.json“ nurodo D1 jungtį DB. „Sites“ diegimo paketas turi apimti „drizzle/“ migracijas ir žurnalą. 0000 yra pirmoji D1 schema. Toliau pridėkite naujas numeruotas migracijas, nekeiskite pritaikytų failų. Vietinis SQLite failas nekeičiamas.
 
-## Vietinis patikrinimas
+## Patikra
 
-Su Node.js 24 paleisti `npm ci`, `npm test` ir `npm run lint`. Komanda `npm start` įjungia tik vietinį SQLite bandymų serverį 3030 prievade. Statinėje versijoje veikia naršyklės saugykla.
+Su Node.js 24 paleiskite „npm ci“, „npm test“, „npm run lint“ ir „npm run build:sites“. „tests/sites.test.js“ tikrina Worker su SQLite pagrindu imituota D1 sąsaja. „npm start“ paleidžia vietinį SQLite variantą 3030 prievade.
+
+Prieš plečiant prieigą patikrinkite dvi platformos paskyras ir dvi naršykles su sintetiniais duomenimis. Patikrinkite atsijungimą, pervadinimą, išsaugojimą perkrovus, konfliktą dviejuose skirtukuose ir JSON eksporto bei importo ciklą. Importuokite tik į naują tuščią erdvę, palyginkite darbų, sistemų, kortelių ir žinių įrašų skaičius. Palikite originalias kopijas. Realiems duomenims reikia atskiro organizacijos leidimo.

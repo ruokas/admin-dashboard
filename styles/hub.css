@@ -1053,6 +1053,7 @@ body.hub-active {
   background: #eef5f8;
   color: #102941;
 }
+#account section,
 #account form {
   box-sizing: border-box;
   display: grid;
@@ -1104,4 +1105,51 @@ body.hub-active {
 #hub aside small {
   overflow-wrap: anywhere;
   max-width: 100%;
+}
+
+#hub #saveState {
+  display: grid;
+  gap: 2px;
+  min-width: 7rem;
+  max-width: 13rem;
+  color: var(--dim);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+#hub #saveState strong {
+  color: var(--ink);
+}
+#hub #saveState[data-state='saved'] span {
+  color: var(--teal);
+}
+#hub #saveState[data-state='error'] span {
+  color: #783609;
+  background: #fff0d6;
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+#hub :focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+@media (max-width: 700px) {
+  #hub .bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  #hub #saveState {
+    order: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    flex-basis: 100%;
+    max-width: none;
+  }
+  #hub .bar label {
+    flex: 1;
+  }
+  #hub .bar input {
+    min-width: 0;
+  }
 }

@@ -2,6 +2,10 @@
 
 Statinis HTML + ES moduliais paremtas prietaisų skydas, skirtas greitam informacijos dalijimui ED skyriuje. Statiniu režimu visas turinys saugomas naršyklėje, todėl sprendimą galima publikuoti per GitHub Pages ar bet kurią kitą statinių failų talpyklą.
 
+## ED Hub 2.0 ir „Sites“
+
+Privatus „Sites“ variantas naudoja platformos tapatybę ir D1. Viršutinėje juostoje matoma saugykla ir įrašymo būsena. Naudokite tik bandomuosius duomenis. [Diegimas ir patikra](docs/sites.md).
+
 ## Pasirenkamas vietinis serveris
 
 Su Node.js 24 paleiskite `npm start`. Naršyklėje atverkite `http://127.0.0.1:3030` ir susikurkite bandomąją paskyrą. Šis režimas saugo erdves ir jų turinį faile `~/.ed-hub/hub.sqlite`. Sesija trunka iki 8 valandų. Atsijungimas yra darbo erdvių meniu. Nauji duomenys iš kito skirtuko matomi perkrovus. Atvira registracija skirta tik vietiniam bandymui. Nenaudokite šio serverio viešai ar jautriems duomenims. Statinis režimas lieka atskiras. [Perkėlimo į „Sites“ gairės](docs/sites.md).
@@ -23,7 +27,7 @@ Su Node.js 24 paleiskite `npm start`. Naršyklėje atverkite `http://127.0.0.1:3
 
 ## Duomenų saugyklos sąsaja
 
-`workspace-store.js` darbo erdvės turiniui naudoja `browserStore(localStorage)`. Funkcija `openWorkspace` priima saugyklą su `read(space)` ir `write(space, raw, revision)` metodais. Skaitymas grąžina JSON tekstą `raw` (neradus įrašo – `null`) ir versiją `revision`. Įrašymas patikrina versiją ir grąžina naują. Adapteris gali naudoti asinchroninius metodus. Naršyklės versijų patikra nėra atominė. Serverio adapteris turėtų tikrinti prieigos teises ir versiją vienoje įrašymo operacijoje. Darbo erdvių pavadinimai bei tema vis dar saugomi atskirai naršyklėje.
+`workspace-store.js` darbo erdvės turiniui naudoja `browserStore(localStorage)`. Funkcija `openWorkspace` priima saugyklą su `read(space)` ir `write(space, raw, revision)` metodais. Skaitymas grąžina JSON tekstą `raw` (neradus įrašo – `null`) ir versiją `revision`. Įrašymas patikrina versiją ir grąžina naują. Adapteris gali naudoti asinchroninius metodus. Naršyklės versijų patikra nėra atominė. Serverio adapteris turėtų tikrinti prieigos teises ir versiją vienoje įrašymo operacijoje. Serverio režimais erdvių pavadinimai saugomi duomenų bazėje. Tema lieka naršyklėje.
 
 ## Sistemos, žinių bazė ir analitika
 
@@ -106,7 +110,7 @@ Su Node.js 24 paleiskite `npm start`. Naršyklėje atverkite `http://127.0.0.1:3
 
 ## Privatumas ir leidimai
 - Primenimų pranešimai gali būti matomi užrakintame įrenginyje – prieš įjungdami įsitikinkite, kad tai leidžia skyriuje galiojančios taisyklės.
-- Visa informacija išlieka vartotojo naršyklėje; jokių duomenų automatiškai nesiunčiama į serverius.
+- Statiniu režimu visa informacija išlieka vartotojo naršyklėje; jokių duomenų automatiškai nesiunčiama į serverius.
 - „Clear data“ atlikite iš naršyklės „Application → Local Storage“ ar paspaudę `localStorage.removeItem('ed_dashboard_lt_v1')` konsolėje.
 
 ## Klaviatūros trumpiniai

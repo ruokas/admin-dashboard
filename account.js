@@ -65,18 +65,44 @@ function showLogin(unavailable) {
   };
 }
 
+const sites = !!document.querySelector('script[data-sites]');
+function showConnection(message, retry = false) {
+  document.body.innerHTML =
+    '<main id="account"><section><h1>ED Hub</h1><p role="status"></p></section></main>';
+  document.querySelector('#account p').textContent = message;
+  if (retry) {
+    const button = document.createElement('button');
+    button.textContent = 'Bandyti dar kartą';
+    button.onclick = () => location.reload();
+    document.querySelector('#account section').append(button);
+  }
+}
 async function start() {
+  const content = document.createDocumentFragment();
+  if (sites) {
+    content.append(...document.body.childNodes);
+    showConnection('Atveriama jūsų darbo erdvė…');
+  }
   let profile;
   try {
     profile = await request('account');
   } catch (error) {
+    if (sites)
+      return showConnection(
+        error.status === 401
+          ? 'Sesija baigėsi. Prisijunkite iš naujo.'
+          : 'Nepavyko prisijungti prie „Sites“. Patikrinkite ryšį.',
+        true,
+      );
     showLogin(error.status !== 401);
     return;
   }
+  if (sites) document.body.replaceChildren(content);
   const { login, spaces } = profile;
   const call = (path, method, body) => request(path, method, body, login);
   const names = new Map(spaces.map((s) => [s.id, s.name]));
   configureAccount({
+    sites,
     login,
     names,
     async name(id, name) {
@@ -105,6 +131,11 @@ async function start() {
       }
     },
     async logout() {
+      if (sites) {
+        localStorage.setItem('edLogout', String(Date.now()));
+        window.top.location.href = '/signout-with-chatgpt?return_to=%2F';
+        return;
+      }
       try {
         await call('logout', 'POST');
       } catch (err) {
