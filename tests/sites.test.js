@@ -70,4 +70,27 @@ test('Sites D1 – paskyrų izoliacija, pervadinimas, versijos ir pakartotinis a
     ['Pirma', 'Kopija'],
   );
   assert.deepEqual(await (await call('a', path)).json(), { raw, revision: 1 });
+  db.exec(readFileSync('drizzle/0002_desks.sql', 'utf8'));
+  const load = async (owner) => (await call(owner, 'desks/main')).json();
+  const original = await load('a');
+  assert.equal(original.desk.data[0].url, 'https://demo.invalid/');
+  const saveDesk = (body) => call('a', 'desks/main', 'PUT', body);
+  assert.equal((await saveDesk(original)).status, 200);
+  assert.equal((await saveDesk(original)).status, 409);
+  const updated = await load('a');
+  updated.desk.pins = [0];
+  assert.equal((await saveDesk(updated)).status, 200);
+  assert.equal((await saveDesk(updated)).status, 409);
+  assert.deepEqual(await load('a'), { ...updated, revision: 2 });
+  assert.equal((await load('b')).desk.data.length, 0);
+  assert.equal(
+    (await call('b', 'desks/main', 'PUT', updated, 'a')).status,
+    401,
+  );
+  const privatePath = other.replace('spaces', 'desks');
+  assert.equal((await call('b', privatePath)).status, 404);
+  assert.equal((await call('b', privatePath, 'PUT', original)).status, 409);
+  updated.desk.data[0].url = 'javascript:alert(1)';
+  assert.equal((await saveDesk({ ...updated, revision: 2 })).status, 400);
+  assert.deepEqual(await (await call('a', path)).json(), { raw, revision: 1 });
 });

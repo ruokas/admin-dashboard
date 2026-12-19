@@ -101,6 +101,10 @@ async function start() {
   if (sites) document.body.replaceChildren(content);
   const { login, spaces } = profile;
   const call = (path, method, body) => request(path, method, body, login);
+  if (document.querySelector('#desk')) {
+    const { startDesk } = await import('./desk.js');
+    return startDesk({ sites, spaces, call });
+  }
   const names = new Map(spaces.map((s) => [s.id, s.name]));
   configureAccount({
     sites,

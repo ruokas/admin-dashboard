@@ -2,226 +2,50 @@
 <html lang="lt">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>ED Hub</title>
-    <link rel="stylesheet" href="styles/base.css" />
-    <link rel="stylesheet" href="styles/components/header.css" />
-    <link rel="stylesheet" href="styles/components/buttons.css" />
-    <link rel="stylesheet" href="styles/components/card.css" />
-    <link rel="stylesheet" href="styles/components/layout.css" />
-    <link rel="stylesheet" href="styles/components/reminders.css" />
-    <link rel="stylesheet" href="styles/hub.css" />
-    <link rel="stylesheet" href="styles/routes.css" />
-    <link rel="stylesheet" href="styles/sections.css" />
-    <link rel="stylesheet" href="styles/projects.css" />
-    <link rel="stylesheet" href="styles/ink.css" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ED Hub · Darbo stalas</title>
+    <link rel="stylesheet" href="styles/desk.css" />
   </head>
   <body>
-    <div id="hub"></div>
-    <header class="page-header">
-      <div class="title" data-zone="title">
-        <a href="#overview" class="hub-return">Apžvalga</a>
-        <div class="page-icon-wrapper">
-          <span id="pageIcon" class="page-icon" aria-hidden="true"></span>
-          <div class="page-icon-actions" data-editing-visible>
-            <button
-              id="pageIconImageBtn"
-              class="page-icon-action"
-              type="button"
-              aria-label="Paveikslėlis"
-            >
-              <span aria-hidden="true">🖼</span>
-              <span class="page-icon-action-label" aria-hidden="true">Paveikslėlis</span>
-            </button>
-            <button
-              id="pageIconClearBtn"
-              class="page-icon-action page-icon-action--remove"
-              type="button"
-              hidden
-              aria-label="Pašalinti"
-            >
-              <span aria-hidden="true">✕</span>
-              <span class="page-icon-action-label" aria-hidden="true">Pašalinti</span>
-            </button>
-          </div>
+    <div id="window">
+      <main>
+        <div class="account-line">
+          <select id="space" aria-label="Darbo erdvė"></select
+          ><span id="status" role="status">Jungiamasi…</span
+          ><button hidden id="retry">Bandyti dar kartą</button
+          ><button id="reload" hidden>Įkelti serverio versiją</button>
         </div>
-        <h1 id="pageTitle"></h1>
-      </div>
-      <div class="primary-actions" data-zone="primary-actions">
-        <div class="search">
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M21 21l-4.35-4.35"
-              stroke="currentColor"
-              stroke-width="1.5"
-              stroke-linecap="round"
-            />
-            <circle
-              cx="11"
-              cy="11"
-              r="7.25"
-              stroke="currentColor"
-              stroke-width="1.5"
-            />
-          </svg>
-          <label for="q" id="searchLabel" class="sr-only">Paieška</label>
-          <input
-            id="q"
-            class="search-input"
-            placeholder="Paieška nuorodose…"
-            aria-keyshortcuts="/"
-          />
-          <button id="searchClear" class="search-clear" type="button" hidden>
-            <span class="sr-only">Išvalyti</span>
-          </button>
-        </div>
-        <div id="addMenu" data-open="0" data-editing-visible>
-          <button
-            id="addBtn"
-            type="button"
-            aria-haspopup="true"
-            aria-expanded="false"
-            aria-controls="addMenuList"
-            aria-keyshortcuts="Control+K"
-          >
-            ＋ Pridėti
-          </button>
-          <div class="menu-backdrop" data-menu-backdrop aria-hidden="true"></div>
-          <div
-            id="addMenuList"
-            class="menu-panel"
-            role="menu"
-            aria-labelledby="addBtn"
-          >
-            <button id="addGroup" type="button" role="menuitem">
-              ＋ Pridėti grupę
-            </button>
-            <button id="addChart" type="button" role="menuitem">
-              📈 Pridėti grafiką
-            </button>
-            <button id="addNote" type="button" role="menuitem">
-              ＋ Pridėti pastabas
-            </button>
-            <button
-              id="addRemindersCard"
-              type="button"
-              role="menuitem"
-              data-editing-visible
-              data-hide-when-reminders
-            >
-              ⏰ Pridėti priminimų kortelę
-            </button>
-          </div>
-        </div>
-      </div>
-      <div class="secondary-actions" data-zone="secondary-actions">
-        <!-- Fallback labels so buttons are visible before JS initializes -->
-        <button id="editBtn" class="btn-outline" type="button">
-          Redaguoti
-        </button>
-        <div
-          id="dataMenu"
-          class="data-menu"
-          data-open="0"
-          data-editing-visible
-        >
-          <button
-            id="dataMenuBtn"
-            class="btn-outline data-menu-toggle"
-            type="button"
-            aria-haspopup="true"
-            aria-expanded="false"
-            aria-controls="dataMenuList"
-          >
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2h-7.59a2 2 0 0 1-1.41-.59L9.59 1.41A2 2 0 0 0 8.17 1H4a2 2 0 0 0-2 2v17a2 2 0 0 0 2 2z"
-              />
-            </svg>
-            <span data-menu-label>Duomenys</span>
-            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
-          </button>
-          <div
-            id="dataMenuList"
-            class="menu-panel"
-            role="menu"
-            aria-labelledby="dataMenuBtn"
-          >
-            <button
-              id="importBtn"
-              type="button"
-              role="menuitem"
-              data-menu-import
-            >
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
+        <div id="desk">
+          <header>
+            <div class="logo">
+              <svg
+                width="36"
+                height="40"
+                viewBox="0 0 36 40"
+                aria-hidden="true"
+              >
+                <path fill="#007776" d="M0 26 18 14 36 26 18 38Z" />
+                <path
+                  fill="#40ada6"
+                  opacity=".85"
+                  d="M0 19 18 7 36 19 18 31Z"
+                />
+                <path
+                  fill="#91dcd3"
+                  opacity=".85"
+                  d="M0 12 18 0 36 12 18 24Z"
+                />
               </svg>
-              <span>Importuoti</span>
-            </button>
-            <button
-              id="exportBtn"
-              type="button"
-              role="menuitem"
-              data-menu-export
-            >
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="17 8 12 3 7 8" />
-                <line x1="12" y1="3" x2="12" y2="15" />
-              </svg>
-              <span>Eksportuoti</span>
-            </button>
-          </div>
+              ED Hub
+            </div>
+            <div id="actions"></div>
+          </header>
+          <div id="controls"></div>
+          <div id="content"></div>
         </div>
-        <button
-          id="themeBtn"
-          class="btn"
-          type="button"
-          aria-label="Perjungti temą"
-        >
-          <svg class="icon" viewBox="0 0 24 24">
-            <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
-          </svg>
-        </button>
-        <button
-          id="helpBtn"
-          class="btn-outline help-btn"
-          type="button"
-          aria-label="Pagalba"
-          aria-keyshortcuts="?"
-          title="Pagalba"
-          data-tooltip="Pagalba"
-        >
-          <span aria-hidden="true">?</span>
-          <span class="sr-only">Pagalba</span>
-        </button>
-        <span id="syncStatus" role="status" aria-live="polite"></span>
-      </div>
-    </header>
-
-    <main>
-      <div id="groups" class="grid" aria-live="polite"></div>
-      <div id="boardSummary"></div>
-    </main>
-
-    <input type="file" id="fileInput" accept="application/json" hidden />
-    <input
-      type="file"
-      id="pageIconFile"
-      accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"
-      hidden
-    />
-
-    <script src="app.js" type="module"></script>
+      </main>
+    </div>
+    <dialog></dialog>
+    <script type="module" src="account.js"></script>
   </body>
 </html>

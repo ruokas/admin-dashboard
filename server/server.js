@@ -83,6 +83,9 @@ export function createHub(filename) {
         ),
       );
   });
+  db.exec(
+    readFileSync(new URL('../drizzle/0002_desks.sql', import.meta.url), 'utf8'),
+  );
   const query = (sql) => db.prepare(sql);
   let attempts = [];
   async function handle(req, res) {
@@ -113,11 +116,10 @@ export function createHub(filename) {
         )
       )
         fail(404);
-      let file = await readFile(
+      const file = await readFile(
         new URL(html ? 'index.html' : path.slice(1), root),
         'utf8',
       );
-      if (html) file = file.replace('src="app.js"', 'src="account.js"');
       res.setHeader(
         'Content-Type',
         (html

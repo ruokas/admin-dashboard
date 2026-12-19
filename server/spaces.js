@@ -1,3 +1,4 @@
+import { desks } from './desks.js';
 import { validRecords } from '../record-validation.js';
 const fail = (status) => {
   throw Object.assign(new Error('request'), { status });
@@ -56,6 +57,8 @@ const readRecords = `SELECT raw, revision, separated,
  FROM spaces s WHERE owner=? AND id=?`;
 
 export async function spaces(db, owner, path, method, parse) {
+  const desk = path.match(/^\/api\/desks\/(main|[a-f0-9-]{36})$/);
+  if (desk) return desks(db, owner, desk[1], method, parse);
   const versionOnly = method === 'GET' && path.endsWith('/revision');
   if (versionOnly) path = path.slice(0, -'/revision'.length);
   const match = path.match(/^\/api\/spaces\/(main|[a-f0-9-]{36})$/);

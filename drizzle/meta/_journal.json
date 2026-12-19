@@ -15,6 +15,13 @@
       "when": 1797345893817,
       "tag": "0001_projects",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797709100566,
+      "tag": "0002_desks",
+      "breakpoints": true
     }
   ]
 }

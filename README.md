@@ -1,4 +1,8 @@
-# ED administratoriaus prietaisų skydas
+# ED Hub 3.0 · Darbo stalas
+
+Privatus nuorodų puslapis. Node.js 24, `npm ci`, `npm start` ir http://127.0.0.1:3030. Paskyrų duomenys vietoje saugomi SQLite, „Sites“ aplinkoje D1. Statinis režimas 3.0 versijai netinka. [Saugykla ir atnaujinimas](docs/sites.md).
+
+## Ankstesnės versijos dokumentacija
 
 Statinis HTML + ES moduliais paremtas prietaisų skydas, skirtas greitam informacijos dalijimui ED skyriuje. Statiniu režimu visas turinys saugomas naršyklėje, todėl sprendimą galima publikuoti per GitHub Pages ar bet kurią kitą statinių failų talpyklą.
 
