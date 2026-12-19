@@ -1,5 +1,5 @@
 import { I } from './icons.js';
-import { types, safeLink, validDesk } from './desk-model.js';
+import { types, safeLink, validDesk, withoutEmptyGroup } from './desk-model.js';
 I.search =
   '<svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>';
 
@@ -50,10 +50,11 @@ export async function startDesk({ spaces, call, sites }) {
     status = $('#status'),
     space = $('#space');
   for (const x of spaces) space.add(new Option(x.name, x.id));
-  space.value =
-    spaces.find((x) => x.id === localStorage.getItem('ed3-space'))?.id ||
-    spaces[0].id;
-  const path = () => 'desks/' + space.value;
+  const selected =
+    sessionStorage.getItem('ed3-space') || localStorage.getItem('ed3-space');
+  space.value = spaces.find((x) => x.id === selected)?.id || spaces[0].id;
+  sessionStorage.setItem('ed3-space', space.value);
+  const deskPath = 'desks/' + space.value;
   const snapshot = () => ({ data, groups, order, pins, wide: [...wide] });
   function message(msg) {
     status.textContent = msg;
@@ -61,18 +62,10 @@ export async function startDesk({ spaces, call, sites }) {
   async function refresh(force = false) {
     if (reading || busy || dirty || d.open || (!force && edit)) return;
     reading = true;
-    const key = path(),
-      previous = revision;
+    const previous = revision;
     try {
-      const result = await call(key);
-      if (
-        key !== path() ||
-        previous !== revision ||
-        busy ||
-        dirty ||
-        d.open ||
-        (!force && edit)
-      )
+      const result = await call(deskPath);
+      if (previous !== revision || busy || dirty || d.open || (!force && edit))
         return;
       if (force || result.revision !== revision) {
         if (!validDesk(result.desk)) throw new Error();
@@ -93,18 +86,27 @@ export async function startDesk({ spaces, call, sites }) {
       $('#retry').hidden = false;
     } finally {
       reading = false;
-      if (key !== path()) refresh(true);
     }
   }
   async function save() {
     if (busy) return;
     dirty = true;
     busy = true;
+    $('#reload').hidden = $('#retry').hidden = true;
     space.disabled = true;
     $('#desk').inert = true;
     message('Saugoma…');
     try {
-      const r = await call(path(), 'PUT', { revision, desk: snapshot() });
+      const desk = snapshot();
+      const r = await call(deskPath, 'PUT', { revision, desk }).catch(
+        async (error) => {
+          // A previous attempt may have committed just before losing its response.
+          if (error.status !== 409) throw error;
+          const latest = await call(deskPath);
+          if (JSON.stringify(latest.desk) !== JSON.stringify(desk)) throw error;
+          return latest;
+        },
+      );
       revision = r.revision;
       dirty = false;
       message('Išsaugota');
@@ -123,14 +125,15 @@ export async function startDesk({ spaces, call, sites }) {
       $('#desk').inert = false;
     }
   }
-  $('#reload').onclick = () => {
-    if (
-      confirm('Atmesti neišsaugotus pakeitimus ir įkelti serverio versiją?')
-    ) {
-      dirty = false;
-      location.reload();
-    }
-  };
+  $('#reload').onclick = () =>
+    ask(
+      'Atmesti neišsaugotus pakeitimus ir įkelti serverio versiją?',
+      'Įkelti',
+      () => {
+        dirty = false;
+        location.reload();
+      },
+    );
   $('#retry').onclick = () => (dirty ? save() : refresh(true));
   window.onbeforeunload = (e) => {
     if (dirty) {
@@ -139,6 +142,7 @@ export async function startDesk({ spaces, call, sites }) {
     }
   };
   space.onchange = () => {
+    sessionStorage.setItem('ed3-space', space.value);
     localStorage.setItem('ed3-space', space.value);
     location.reload();
   };
@@ -345,7 +349,7 @@ export async function startDesk({ spaces, call, sites }) {
         ? pins.map(item)
         : typeof choice === 'number'
           ? data.filter((x) => x.g === choice)
-          : data;
+          : order.flatMap((g) => data.filter((x) => x.g === g));
     if (q.trim())
       return a
         .filter((x) =>
@@ -465,7 +469,67 @@ export async function startDesk({ spaces, call, sites }) {
       button('close', I.close, 'ico', 'Uždaryti') +
       '</div>' +
       html;
+    d.setAttribute('aria-label', d.querySelector('h2').textContent);
     if (!d.open) d.showModal();
+    d.scrollTop = 0;
+  }
+  function ask(title, action, accept) {
+    modal(
+      '<h2>' +
+        esc(title) +
+        '</h2><div class=spread>' +
+        button('close', 'Atšaukti') +
+        '<button class=primary>' +
+        action +
+        '</button></div>',
+    );
+    d.querySelector('.primary').onclick = () => {
+      d.close();
+      accept();
+    };
+  }
+  function finishEdit() {
+    d.close();
+    sel = -1;
+    q = '';
+    choice = 'home';
+    frame();
+    save();
+  }
+  function editGroup(index) {
+    const adding = index === undefined;
+    const removable =
+      !adding && groups.length > 1 && !data.some((x) => x.g === index);
+    modal(
+      '<h2>' +
+        (adding ? 'Nauja grupė' : 'Keisti grupę') +
+        '</h2><form><label>Grupės pavadinimas<input maxlength=100 required value="' +
+        esc(groups[index] || '') +
+        '"></label><small role=alert></small><div class=spread>' +
+        (removable
+          ? button('removeGroup:' + index, I.trash + 'Pašalinti')
+          : button('close', 'Atšaukti')) +
+        '<button class=primary>Išsaugoti</button></div></form>',
+    );
+    const input = d.querySelector('input');
+    input.focus();
+    d.querySelector('form').onsubmit = (e) => {
+      e.preventDefault();
+      const name = input.value.trim();
+      if (
+        !name ||
+        groups.some((g, i) => i !== index && fold(g) === fold(name))
+      ) {
+        d.querySelector('[role=alert]').textContent = name
+          ? 'Grupė tokiu pavadinimu jau yra.'
+          : 'Įveskite grupės pavadinimą.';
+        input.focus();
+        return;
+      }
+      if (adding) order.push(groups.push(name) - 1);
+      else groups[index] = name;
+      finishEdit();
+    };
   }
   function change(x) {
     const opt = (arr, v) =>
@@ -489,7 +553,18 @@ export async function startDesk({ spaces, call, sites }) {
         '"></label><label>Adresas<input type=url required maxlength=8192 name=url placeholder="https://" value="' +
         esc(x?.url || '') +
         '"></label><label>Grupė<select name=g>' +
-        opt(groups, x?.g) +
+        join(
+          order.map(
+            (g) =>
+              '<option value="' +
+              g +
+              '" ' +
+              (g === x?.g ? 'selected' : '') +
+              '>' +
+              esc(groups[g]) +
+              '</option>',
+          ),
+        ) +
         '</select></label><label>Tipas<select name=t>' +
         opt(types, x?.t) +
         '</select></label><label>Paieškos žodžiai<input name=tags maxlength=1000 value="' +
@@ -500,13 +575,19 @@ export async function startDesk({ spaces, call, sites }) {
           : button('close', 'Atšaukti')) +
         '<button class=primary>Išsaugoti</button></div></form>',
     );
+    const title = $('form input[name=name]');
+    title.oninput = () => title.setCustomValidity('');
+    title.focus();
     const url = $('form input[name=url]');
     url.oninput = () => url.setCustomValidity('');
     $('form').onsubmit = (e) => {
       e.preventDefault();
       let z = Object.fromEntries(new FormData(e.target));
       z.name = z.name.trim();
-      if (!z.name) return $('form input').focus();
+      if (!z.name) {
+        title.setCustomValidity('Įveskite nuorodos pavadinimą.');
+        return title.reportValidity();
+      }
       if (!safeLink(z.url)) {
         url.setCustomValidity(
           'Įveskite HTTP arba HTTPS adresą be prisijungimo duomenų.',
@@ -515,19 +596,16 @@ export async function startDesk({ spaces, call, sites }) {
       }
       z.t = +z.t;
       z.g = +z.g;
-      if (x) Object.assign(x, z);
+      if (x && x.g === z.g) Object.assign(x, z);
       else {
-        const id = data.reduce((n, x) => Math.max(n, x.id + 1), 0);
-        data.push({ ...z, id });
-        if (pins.length < 6) pins.push(id);
+        const id = x?.id ?? data.reduce((n, x) => Math.max(n, x.id + 1), 0);
+        if (x) data.splice(data.indexOf(x), 1);
+        const last = data.findLastIndex((y) => y.g === z.g);
+        data.splice(last < 0 ? data.length : last + 1, 0, { ...x, ...z, id });
+        if (!x && pins.length < 6) pins.push(id);
       }
       closed.delete(z.g);
-      d.close();
-      q = '';
-      sel = -1;
-      choice = 'home';
-      frame();
-      save();
+      finishEdit();
     };
   }
   function swap(a, i, dir) {
@@ -554,21 +632,27 @@ export async function startDesk({ spaces, call, sites }) {
       return;
     }
     if (a === 'delete') {
-      if (!confirm('Pašalinti nuorodą „' + x.name + '“?')) return;
-      data = data.filter((y) => y !== x);
-      pins = pins.filter((id) => id !== n);
-      d.close();
+      return ask('Pašalinti nuorodą „' + x.name + '“?', 'Pašalinti', () => {
+        data = data.filter((y) => y !== x);
+        pins = pins.filter((id) => id !== n);
+        finishEdit();
+      });
     }
-    if (a === 'addGroup' || a === 'rename') {
-      let name = prompt('Grupės pavadinimas', groups[n] || '')?.trim();
-      if (!name) return;
-      if (
-        name.length > 100 ||
-        groups.some((g, i) => i !== n && fold(g) === fold(name))
-      )
-        return alert('Pasirinkite unikalų pavadinimą iki 100 simbolių.');
-      if (a === 'addGroup') order.push(groups.push(name) - 1);
-      else groups[n] = name;
+    if (a === 'addGroup') return editGroup();
+    if (a === 'rename') return editGroup(n);
+    if (a === 'removeGroup') {
+      const next = withoutEmptyGroup(snapshot(), n);
+      if (!next) return;
+      return ask(
+        'Pašalinti tuščią grupę „' + groups[n] + '“?',
+        'Pašalinti',
+        () => {
+          ({ groups, order, data } = next);
+          wide = new Set(next.wide);
+          closed.clear();
+          finishEdit();
+        },
+      );
     }
     sel = -1;
     if (a === 'theme') {
@@ -606,11 +690,7 @@ export async function startDesk({ spaces, call, sites }) {
     }
     frame();
 
-    if (
-      ['pin', 'wide', 'delete', 'rename', 'addGroup'].includes(a) ||
-      /Up$|Down$/.test(a)
-    )
-      save();
+    if (['pin', 'wide'].includes(a) || /Up$|Down$/.test(a)) save();
     if (a === 'edit') scrollTo(0, 0);
     if (a === 'clear') $('.search input').focus();
   });

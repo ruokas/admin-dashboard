@@ -566,7 +566,38 @@ dialog p {
 dialog form,
 dialog label {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 9px;
+}
+dialog [role='alert']:empty {
+  display: none;
+}
+dialog .spread {
+  flex-wrap: wrap;
+}
+@media (max-width: 480px), (max-height: 720px) {
+  dialog {
+    padding: 14px;
+    max-height: 96dvh;
+    max-width: 96vw;
+  }
+  dialog h2 {
+    margin-top: 4px;
+    font-size: 21px;
+  }
+  dialog form {
+    gap: 10px;
+  }
+  dialog label {
+    gap: 4px;
+  }
+  dialog .spread {
+    margin-top: 4px;
+    gap: 4px;
+  }
+  dialog button {
+    padding-inline: 8px;
+  }
 }
 dialog form {
   gap: 15px;

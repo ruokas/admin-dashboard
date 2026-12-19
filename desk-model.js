@@ -74,6 +74,24 @@ export function fromLegacy(source) {
   if (!groups.length) groups.push(...defaults);
   return { data, groups, pins, order: groups.map((_, i) => i), wide: [] };
 }
+// Group numbers are array positions. Remap all references in the same snapshot.
+export function withoutEmptyGroup(doc, index) {
+  if (
+    !doc.order.includes(index) ||
+    doc.groups.length <= 1 ||
+    doc.data.some((x) => x.g === index)
+  )
+    return null;
+  const shift = (g) => (g > index ? g - 1 : g);
+  const remap = (list) => list.filter((g) => g !== index).map(shift);
+  return {
+    ...doc,
+    groups: doc.groups.filter((_, i) => i !== index),
+    order: remap(doc.order),
+    wide: remap(doc.wide),
+    data: doc.data.map((x) => ({ ...x, g: shift(x.g) })),
+  };
+}
 export function validDesk(doc) {
   if (!doc) return false;
   const { data, groups, pins, order, wide } = doc;
