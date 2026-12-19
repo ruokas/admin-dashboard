@@ -1,6 +1,12 @@
 # ED Hub 3.0
 
-Darbo stalas naudoja paskyros erdvių sąrašą ir /api/desks/{id}. Migracija 0002 prideda desks lentelę. GET iki pirmojo išsaugojimo pateikia ankstesnės erdvės grupes ir tinkamas HTTP bei HTTPS nuorodas. PUT su versijos numeriu sukuria nepriklausomą kopiją arba sąlygiškai ją atnaujina. 409 reiškia konfliktą. Atmetus vietinius pakeitimus įkeliama serverio versija. Pakeitimai iš kitų įrenginių tikrinami kas 30 sekundžių ir grįžus į langą, kai neredaguojama.
+Darbo stalas naudoja paskyros erdvių sąrašą ir /api/desks/{id}. Migracija 0002 prideda desks lentelę. GET iki pirmojo išsaugojimo pateikia ankstesnės erdvės grupes ir tinkamas HTTP bei HTTPS nuorodas. PUT su versijos numeriu sukuria nepriklausomą kopiją arba sąlygiškai ją atnaujina.
+
+Matomas langas tikrina pakeitimus kas 10 sekundžių, grįžus į langą ir užvėrus formą. Tos pačios naršyklės skirtukai apie įrašymą praneša per BroadcastChannel. Pranešime siunčiamas tik erdvės kelias. Atidaryta forma ir neišsaugoti pakeitimai apsaugoti nuo automatinio atnaujinimo.
+
+Gavus 409, vienos esamos nuorodos pakeitimai lyginami su pradine ir serverio versijomis. Skirtingų laukų pakeitimai sujungiami. Jei skiriasi to paties lauko reikšmės, naudotojas pasirenka, kurias palikti. Grupės struktūros ar kelių nuorodų konfliktų atveju serverio versiją galima įkelti patvirtinus vietinių pakeitimų atmetimą.
+
+Po ryšio klaidos išsaugojimas kartojamas atkūrus ryšį ir didėjančiais intervalais nuo 4 iki 30 sekundžių. Iki patvirtinimo pakeitimai laikomi tik atidaryto skirtuko atmintyje. Neužverkite jo ir neperkraukite puslapio, kol rodoma „Neišsaugota“.
 
 Senos lentelės ir ankstesni vietiniai naršyklės įrašai neperrašomi. Jei reikėtų grįžti, naudokite ankstesnį su 0001 suderinamą Worker iš šakos būsenos 385ed7f. Palikite desks lentelę. Ankstesnė programa joje padarytų pakeitimų nerodys. Failai lieka pirminėse sistemose. Nuorodos nesuteikia papildomų prieigos teisių. Nenaudokite pacientų duomenų ar prieigos raktų.
 

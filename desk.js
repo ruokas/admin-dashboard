@@ -1,4 +1,5 @@
 import { I } from './icons.js';
+import { mergeLink } from './desk-sync.js';
 import { types, safeLink, validDesk, withoutEmptyGroup } from './desk-model.js';
 I.search =
   '<svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>';
@@ -56,59 +57,139 @@ export async function startDesk({ spaces, call, sites }) {
   sessionStorage.setItem('ed3-space', space.value);
   const deskPath = 'desks/' + space.value;
   const snapshot = () => ({ data, groups, order, pins, wide: [...wide] });
+  let base,
+    conflict,
+    retryTimer,
+    failures = 0,
+    generation = 0;
+  const channel =
+    typeof BroadcastChannel === 'function'
+      ? new BroadcastChannel('ed-hub-sync')
+      : null;
+  function applyDesk(desk) {
+    ({ data, groups, order, pins } = desk);
+    wide = new Set(desk.wide);
+    if (!order.includes(choice) && typeof choice === 'number') choice = 'home';
+    sel = -1;
+    const focus = document.activeElement?.type === 'search';
+    frame();
+    if (focus) $('.search input').focus();
+  }
   function message(msg) {
     status.textContent = msg;
   }
   async function refresh(force = false) {
-    if (reading || busy || dirty || d.open || (!force && edit)) return;
+    if (reading || busy || dirty || d.open) return;
     reading = true;
-    const previous = revision;
+    const previous = generation;
     try {
       const result = await call(deskPath);
-      if (previous !== revision || busy || dirty || d.open || (!force && edit))
-        return;
+      if (previous !== generation || busy || dirty || d.open) return;
       if (force || result.revision !== revision) {
         if (!validDesk(result.desk)) throw new Error();
         revision = result.revision;
-        ({ data, groups, order, pins } = result.desk);
-        wide = new Set(result.desk.wide);
-        if (!order.includes(choice) && typeof choice === 'number')
-          choice = 'home';
-        sel = -1;
-        const focus = document.activeElement?.type === 'search';
-        frame();
-        if (focus) $('.search input').focus();
+        applyDesk(result.desk);
+        base = structuredClone(snapshot());
       }
       $('#retry').hidden = true;
       message(sites ? 'D1 · Prisijungta' : 'SQLite · Prisijungta');
     } catch {
+      if (previous !== generation || dirty || busy) return;
       message('Nepavyko atnaujinti. Patikrinkite ryšį.');
       $('#retry').hidden = false;
     } finally {
       reading = false;
     }
   }
+  function showConflict() {
+    if (!conflict || d.open) return;
+    const { merge, latest } = conflict;
+    const labels = {
+      name: 'Pavadinimas',
+      url: 'Adresas',
+      tags: 'Paieškos žodžiai',
+      t: 'Tipas',
+    };
+    const value = (x, f) => esc(f === 't' ? types[x[f]] : x[f] || '—');
+    modal(
+      '<h2>Nuoroda pakeista abiejuose įrenginiuose</h2><p>' +
+        esc(merge.mine.name) +
+        '</p>' +
+        merge.conflicts
+          .map(
+            (f) =>
+              '<h3>' +
+              labels[f] +
+              '</h3><div class="versions"><small>Serveryje</small><div>' +
+              value(merge.theirs, f) +
+              '</div><small>Šiame įrenginyje</small><div>' +
+              value(merge.mine, f) +
+              '</div></div>',
+          )
+          .join('') +
+        '<p>Kiti pakeitimai bus išsaugoti. Pasirinkite, kurią rodomų laukų versiją palikti.</p><div class=spread><button id=remote>Serverio</button><button id=local class=primary>Šio įrenginio</button></div>',
+    );
+    function choose(local) {
+      if (!local) {
+        const link = merge.desk.data.find((x) => x.id === merge.mine.id);
+        for (const f of merge.conflicts) link[f] = merge.theirs[f];
+      }
+      d.close();
+      conflict = null;
+      revision = latest.revision;
+      base = structuredClone(latest.desk);
+      applyDesk(merge.desk);
+      if (JSON.stringify(merge.desk) === JSON.stringify(latest.desk)) {
+        dirty = false;
+        space.disabled = $('#desk').inert = false;
+        $('#compare').hidden = $('#reload').hidden = true;
+        message('Įkelta serverio versija');
+        refresh();
+      } else save();
+    }
+    $('#remote').onclick = () => choose(false);
+    $('#local').onclick = () => choose(true);
+  }
+  $('#compare').onclick = showConflict;
+  async function persist(desk) {
+    try {
+      return await call(deskPath, 'PUT', { revision, desk });
+    } catch (error) {
+      if (error.status !== 409) throw error;
+      const latest = await call(deskPath);
+      if (!validDesk(latest.desk)) throw error;
+      if (JSON.stringify(latest.desk) === JSON.stringify(desk)) return latest;
+      const merge = mergeLink(base, desk, latest.desk);
+      if (!merge) throw error;
+      if (merge.conflicts.length) {
+        conflict = { latest, merge };
+        throw error;
+      }
+      revision = latest.revision;
+      base = structuredClone(latest.desk);
+      applyDesk(merge.desk);
+      if (JSON.stringify(merge.desk) === JSON.stringify(latest.desk))
+        return latest;
+      return call(deskPath, 'PUT', { revision, desk: merge.desk });
+    }
+  }
   async function save() {
-    if (busy) return;
+    if (busy || conflict || d.open) return;
+    clearTimeout(retryTimer);
+    generation++;
     dirty = true;
     busy = true;
-    $('#reload').hidden = $('#retry').hidden = true;
+    $('#compare').hidden = $('#reload').hidden = $('#retry').hidden = true;
     space.disabled = true;
     $('#desk').inert = true;
     message('Saugoma…');
     try {
-      const desk = snapshot();
-      const r = await call(deskPath, 'PUT', { revision, desk }).catch(
-        async (error) => {
-          // A previous attempt may have committed just before losing its response.
-          if (error.status !== 409) throw error;
-          const latest = await call(deskPath);
-          if (JSON.stringify(latest.desk) !== JSON.stringify(desk)) throw error;
-          return latest;
-        },
-      );
+      const r = await persist(snapshot());
       revision = r.revision;
+      base = structuredClone(snapshot());
+      failures = 0;
       dirty = false;
+      channel?.postMessage(deskPath);
       message('Išsaugota');
       $('#retry').hidden = true;
     } catch (e) {
@@ -117,12 +198,26 @@ export async function startDesk({ spaces, call, sites }) {
           ? 'Kitas įrenginys pakeitė duomenis. Pakeitimai neišsaugoti.'
           : 'Neišsaugota. Patikrinkite ryšį ir bandykite dar kartą.',
       );
-      $('#retry').hidden = false;
+      $('#retry').hidden = e.status === 409;
+      if (conflict) {
+        $('#compare').hidden = false;
+        showConflict();
+      } else if (!e.status || e.status >= 500) {
+        message(
+          'Neišsaugota. Automatiškai bandysime dar kartą. Neužverkite šio lango.',
+        );
+        retryTimer = setTimeout(
+          () => {
+            if (dirty) save();
+          },
+          Math.min(30000, 4000 * 2 ** failures++),
+        );
+      }
     } finally {
       busy = false;
       space.disabled = dirty;
       $('#reload').hidden = !dirty;
-      $('#desk').inert = false;
+      $('#desk').inert = !!conflict;
     }
   }
   $('#reload').onclick = () =>
@@ -531,6 +626,16 @@ export async function startDesk({ spaces, call, sites }) {
       finishEdit();
     };
   }
+  // An old offline edit must not target a replacement for a deleted link.
+  function newLinkId() {
+    const parts = new Uint32Array(2);
+    let id;
+    do {
+      crypto.getRandomValues(parts);
+      id = (parts[0] & 0x1fffff) * 2 ** 32 + parts[1];
+    } while (item(id));
+    return id;
+  }
   function change(x) {
     const opt = (arr, v) =>
       join(
@@ -598,7 +703,7 @@ export async function startDesk({ spaces, call, sites }) {
       z.g = +z.g;
       if (x && x.g === z.g) Object.assign(x, z);
       else {
-        const id = x?.id ?? data.reduce((n, x) => Math.max(n, x.id + 1), 0);
+        const id = x?.id ?? newLinkId();
         if (x) data.splice(data.indexOf(x), 1);
         const last = data.findLastIndex((y) => y.g === z.g);
         data.splice(last < 0 ? data.length : last + 1, 0, { ...x, ...z, id });
@@ -737,12 +842,25 @@ export async function startDesk({ spaces, call, sites }) {
   });
 
   await refresh(true);
-  window.addEventListener('focus', () => refresh());
-  window.addEventListener('online', () => (dirty ? save() : refresh()));
+  function sync() {
+    if (dirty && failures) save();
+    else refresh();
+  }
+  channel?.addEventListener('message', (e) => {
+    if (e.data === deskPath) refresh();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) sync();
+  });
+  window.addEventListener('focus', sync);
+  window.addEventListener('online', sync);
+  d.addEventListener('close', () => {
+    if (!d.open) sync();
+  });
   window.addEventListener('pageshow', (e) => {
     if (e.persisted) location.reload();
   });
   setInterval(() => {
     if (!document.hidden) refresh();
-  }, 30000);
+  }, 10000);
 }
