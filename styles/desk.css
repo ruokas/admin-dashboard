@@ -432,7 +432,7 @@ header {
   border-radius: 15px;
   min-width: 0;
 }
-.box.wide {
+.desk .box.wide {
   grid-column: span 8;
 }
 .box .heading {
@@ -657,7 +657,7 @@ dialog .spread {
 }
 @container (max-width:1050px) {
   .desk .box,
-  .box.wide {
+  .desk .box.wide {
     grid-column: span 6;
   }
   .box.wide .rows {
@@ -685,7 +685,7 @@ dialog .spread {
     margin-bottom: 12px;
   }
   .desk .box,
-  .box.wide {
+  .desk .box.wide {
     grid-column: span 12;
   }
   .tile:nth-child(n) {
@@ -867,6 +867,7 @@ select {
   border-radius: 9px;
 }
 #actions,
+#preferences,
 .account-line {
   display: flex;
   align-items: center;
@@ -874,16 +875,32 @@ select {
   flex-wrap: wrap;
 }
 .account-line {
-  justify-content: space-between;
-  margin-top: 12px;
+  min-height: 59px;
+  padding-block: 4px;
+  background: var(--paper);
+  padding-inline: max(4%, (100% - 1390px) / 2);
+  border-bottom: 1px solid var(--line);
 }
 #space {
-  max-width: min(100%, 340px);
+  background: var(--soft);
+  max-width: min(48%, 340px);
   font-size: 16px;
+  min-height: 44px;
 }
 #status {
+  margin-left: auto;
   font-size: 13px;
   color: var(--dim);
+}
+.search [aria-expanded='true'] {
+  color: var(--ink);
+  background: var(--soft);
+}
+.search:has([data-a='clear']:not([hidden])) kbd {
+  display: none;
+}
+.tiles:not(:empty) + .desk {
+  margin-top: 16px;
 }
 .tile .art {
   height: 42%;
@@ -977,10 +994,22 @@ select {
     padding: 10px;
   }
   .account-line {
-    flex-wrap: wrap;
+    min-height: 53px;
+    gap: 4px;
   }
   #space {
-    max-width: 58%;
+    max-width: 48%;
+    padding: 6px;
+    font-size: 14px;
+  }
+  #status {
+    font-size: 12px;
+  }
+  .tiles:not(:empty) + .desk {
+    margin-top: 10px;
+  }
+  .account-line:has([data-a='logout']) #space {
+    max-width: calc(100% - 205px);
   }
   header {
     gap: 4px;

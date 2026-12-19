@@ -8,13 +8,14 @@
   </head>
   <body>
     <div id="window">
+      <div class="account-line">
+        <select id="space" aria-label="Darbo erdvė"></select
+        ><span id="status" role="status">Jungiamasi…</span
+        ><button hidden id="retry">Bandyti dar kartą</button
+        ><button id="reload" hidden>Įkelti serverio versiją</button>
+        <div id="preferences"></div>
+      </div>
       <main>
-        <div class="account-line">
-          <select id="space" aria-label="Darbo erdvė"></select
-          ><span id="status" role="status">Jungiamasi…</span
-          ><button hidden id="retry">Bandyti dar kartą</button
-          ><button id="reload" hidden>Įkelti serverio versiją</button>
-        </div>
         <div id="desk">
           <header>
             <div class="logo">
@@ -36,7 +37,7 @@
                   d="M0 12 18 0 36 12 18 24Z"
                 />
               </svg>
-              ED Hub
+              ED Hub <span class="demo" hidden>DEMO</span>
             </div>
             <div id="actions"></div>
           </header>

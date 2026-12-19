@@ -194,36 +194,57 @@ export async function startDesk({ spaces, call, sites }) {
     esc(q) +
     '"><kbd>Ctrl K</kbd>' +
     button('clear', I.close, 'ico', 'Išvalyti paiešką', q ? '' : 'hidden') +
+    button(
+      'filters',
+      '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>',
+      'ico',
+      'Filtrai',
+      'aria-controls="filters" aria-expanded="false"',
+    ) +
     '</div>';
+
+  function showFilters(open) {
+    $('#filters').hidden = !open;
+    $('[data-a=filters]').setAttribute('aria-expanded', String(open));
+  }
 
   function frame() {
     document.body.className = (light ? 'light ' : '') + (edit ? 'edit' : '');
-    $('#actions').innerHTML =
+    $('.demo').hidden = !/^DEMO\b/i.test(space.selectedOptions[0].textContent);
+    $('#preferences').innerHTML =
       (!sites ? button('logout', I.user, 'ico', 'Atsijungti') : '') +
       button(
         'theme',
         light ? I.moon : I.sun,
         'ico',
         light ? 'Tamsi tema' : 'Šviesi tema',
-      ) +
-      button(
-        'edit',
-        edit ? I.check + 'Baigti' : I.pencil + 'Tvarkyti',
-        edit ? 'primary' : '',
       );
+    $('#actions').innerHTML = button(
+      'edit',
+      edit ? I.check + 'Baigti' : I.pencil + 'Tvarkyti',
+      edit ? 'primary' : '',
+    );
     $('#controls').innerHTML = edit
       ? '<div class="spread toolsEdit">' +
         button('new', I.plus + 'Pridėti nuorodą', 'primary') +
         button('addGroup', I.plus + 'Grupė') +
         '</div>'
-      : '<div class="spread top"><div><div class=tag>Nuorodos · ' +
-        data.length +
-        ' &nbsp; / &nbsp; Grupės · ' +
-        groups.length +
+      : '<div class="spread top"><div><div class=tag>' +
+        countLabel(data.length, 'nuoroda', 'nuorodos', 'nuorodų') +
+        ' &nbsp; / &nbsp; ' +
+        countLabel(groups.length, 'grupė', 'grupės', 'grupių') +
         '</div><h1>Darbo stalas</h1></div>' +
         search() +
-        '</div><div class=filters></div>';
+        '</div><div id="filters" class=filters hidden></div>';
+    if (!edit) {
+      showFilters(searching());
+      $('.search input').onfocus = () => showFilters(true);
+    }
     render();
+  }
+  function countLabel(n, one, few, many) {
+    const form = new Intl.PluralRules('lt').select(n);
+    return n + ' ' + (form === 'one' ? one : form === 'few' ? few : many);
   }
   function row(x, arr, idx, editing = false) {
     let label = esc(x.name),
@@ -525,6 +546,7 @@ export async function startDesk({ spaces, call, sites }) {
       return;
     }
     if (a === 'close') return d.close();
+    if (a === 'filters') return showFilters($('#filters').hidden);
     if (a === 'new' || a === 'change') return change(x);
 
     if (a === 'open') {
@@ -595,6 +617,7 @@ export async function startDesk({ spaces, call, sites }) {
   document.addEventListener('input', (e) => {
     if (e.target.type === 'search') {
       q = e.target.value;
+      showFilters(true);
       sel = -1;
       render();
     }
